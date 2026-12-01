@@ -7,6 +7,7 @@ output:
     toc: TRUE
     toc_float: TRUE
     number_sections: TRUE
+    self_contained: TRUE
   github_document:
     toc: TRUE
     number_sections: TRUE
@@ -33,7 +34,7 @@ A diferencia de otros estudios centrados en un único compuesto, este dataset cr
 **Hipotesis 1: TCGA_DESC vs LN_IC50**
 
 * Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (LN_IC50) frente a los inhibidores de la ruta seleccionada e sigual en todos los tipos tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
-* Hipótesis alternativa ($H_1$):Al menos uno de los tipos tumorale presnta una mediana de LC_IC50 significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor
+* Hipótesis alternativa ($H_1$):Al menos uno de los tipos tumorale presnta una mediana de LC_IC50 significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor.
 
 **Hipotesis 2: Perfil de respuesta farmacológica según el estado MSI y el tejido tumoral**
 

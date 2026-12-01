@@ -52,7 +52,7 @@ dirigida.
 - Hipótesis alternativa ($H_1$):Al menos uno de los tipos tumorale
   presnta una mediana de LC_IC50 significativamente diferente al resto,
   lo que indica una sensibilidad o resistencia diferencial según el
-  origen del tumor
+  origen del tumor.
 
 **Hipotesis 2: Perfil de respuesta farmacológica según el estado MSI y
 el tejido tumoral**
