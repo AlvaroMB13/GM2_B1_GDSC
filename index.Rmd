@@ -23,21 +23,23 @@ output:
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
-# Introducción
+# **Introducción**
+La heterogeneidad molecular entre distintos tipos de cáncer provoca que dos tumores puedan responder de forma diferente a un mismo fármaco. Para entender estas posibles diferencias, el proyecto **Genomics of Drug Sensitivity in Cancer (GDSC)**, desarrollado por el *Wellcome Sanger Institute* y el *Massachusetts General Hospital*, reúne una de las mayores bases de datos de farmacogenómica tumoral, disponible en [Kaggle](https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data).
 
+A diferencia de otros estudios centrados en un único compuesto, este dataset cruza más de 240.000 ensayos dosis-respuesta realizados a 1000 líneas celulares humanas (**TCGA_DESC**) frente a 300 fármacos antitumorales. A través de métricas cuantitativas como el logaritmo natural de la concentración inhibitoria semimáxima (**LN_IC50**) o el área bajo la curva (**AUC**), se puede determinar qué tejidos o alteraciones genómicas hacen que un tumor resulte [sensible]{style="color:red"} o [resistente]{style="color:green"} frente a una terapia dirigida.
 
-# Materiales y Métodos
+# **Materiales y Métodos**
 ## Hipotesis
 **Hipotesis 1: TCGA_DESC vs LN_IC50**
 
-* Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (LN_IC50) frente a los inhibidores de la ruta seleccionada e sigual en todos los tipos tumorales evaluados (SKCM, LUAD, BRCA...). Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
+* Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (LN_IC50) frente a los inhibidores de la ruta seleccionada e sigual en todos los tipos tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
 * Hipótesis alternativa ($H_1$):Al menos uno de los tipos tumorale presnta una mediana de LC_IC50 significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor
 
 
-# Resultados
+# **Resultados**
 
 
-# Conclusión
+# **Conclusión**
 
 
-# Referencias bibliograficas e Informacion de la Sesión
+# **Referencias bibliograficas e Informacion de la Sesión**
