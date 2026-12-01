@@ -1,6 +1,6 @@
 ---
-title: "index"
-author: "Rosalía de Castro"
+title: "Genómica de la sensibilidad a los fármacos en el cáncer"
+author: "Ángela Junco Díaz, Álvaro Molina Bravo, Mario Otero García"
 date: "2026-11-26"
 output: 
   html_document:
@@ -15,40 +15,21 @@ output:
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
-
-holiiiii , actualizacion 26-11 a las 20:25
-hola caracola
-
-# Relación entre longitud y anchura del pétalo en *Iris*
-
-# Including Plots
-```{r grafico-iris, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width="80%", fig.cap="Figura 1. Relación entre la longitud y la anchura del pétalo según la especie de Iris"}
-library(ggplot2)
-
-ggplot(iris, aes(x = Petal.Length, y = Petal.Width, color = Species, fill = Species)) +
-  geom_point(size = 2.5, alpha = 0.8) +
-  geom_smooth(method = "lm", se = TRUE, alpha = 0.15) +
-  labs(
-    title = "Morfología floral en especies de Iris",
-    subtitle = "Comparación de dimensiones del pétalo (n = 150)",
-    x = "Longitud del pétalo (cm)",
-    y = "Anchura del pétalo (cm)",
-    color = "Especie",
-    fill = "Especie"
-  )
-
-```
+# Introducción
 
 
+# Materiales y Métodos
+## Hipotesis
+**Hipotesis 1: TCGA_DESC vs LN_IC50**
+
+* Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (LN_IC50) frente a los inhibidores de la ruta seleccionada e sigual en todos los tipos tumorales evaluados (SKCM, LUAD, BRCA...). Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
+* Hipótesis alternativa ($H_1$):Al menos uno de los tipos tumorale presnta una mediana de LC_IC50 significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor
 
 
+# Resultados
 
 
+# Conclusión
 
-You can also embed plots, for example:
 
-```{r pressure, echo=FALSE}
-plot(pressure)
-```
-
-Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+# Referencias bibliograficas e Informacion de la Sesión
