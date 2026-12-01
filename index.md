@@ -61,11 +61,10 @@ el tejido tumoral**
   intermedio y resistente (definidos a partir del `Z_SCORE`) es
   independiente del estado de inestabilidad de microsatelites y del tipo
   de tejido evaluado.
-- - Hipótesis alternativa ($H_1$): el perfil de respuesta farmacológica
-    depende del estado `MSI` y del tejido de origen del tumor,
-    existiendo diferencias estadísticamente significativas en la
-    proporción de respuestas sensibles y resistentes entre los grupos
-    analizados.
+- Hipótesis alternativa ($H_1$): el perfil de respuesta farmacológica
+  depende del estado `MSI` y del tejido de origen del tumor, existiendo
+  diferencias estadísticamente significativas en la proporción de
+  respuestas sensibles y resistentes entre los grupos analizados.
 
 # 3 **Resultados**
 
