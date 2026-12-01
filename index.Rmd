@@ -24,6 +24,16 @@ output:
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
+
+```{r cargar datasets, echo=FALSE}
+library(readr)
+library(readxl)
+
+gdsc <- read.csv("data/GDSC2-dataset.csv")
+celulas <- read_excel("data/Cell_Lines_Details.xlsx")
+```
+
+
 # **Introducción**
 La heterogeneidad molecular entre distintos tipos de cáncer provoca que dos tumores puedan responder de forma diferente a un mismo fármaco. Para entender estas posibles diferencias, el proyecto **Genomics of Drug Sensitivity in Cancer (GDSC)**, desarrollado por el *Wellcome Sanger Institute* y el *Massachusetts General Hospital*, reúne una de las mayores bases de datos de farmacogenómica tumoral, disponible en [Kaggle](https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data).
 
