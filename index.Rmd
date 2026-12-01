@@ -35,6 +35,10 @@ A diferencia de otros estudios centrados en un único compuesto, este dataset cr
 * Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (LN_IC50) frente a los inhibidores de la ruta seleccionada e sigual en todos los tipos tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
 * Hipótesis alternativa ($H_1$):Al menos uno de los tipos tumorale presnta una mediana de LC_IC50 significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor
 
+**Hipotesis 2: Perfil de respuesta farmacológica según el estado MSI y el tejido tumoral**
+
+* Hipótesis nula ($H_0$): La proporción de ensayos con perfil sensible, intermedio y resistente (definidos a partir del `Z_SCORE`) es independiente del estado de inestabilidad de microsatelites y del tipo de tejido evaluado.
+* * Hipótesis alternativa ($H_1$): el perfil de respuesta farmacológica depende del estado `MSI` y del tejido de origen del tumor, existiendo diferencias estadísticamente significativas en la proporción de respuestas sensibles y resistentes entre los grupos analizados.
 
 # **Resultados**
 
