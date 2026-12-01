@@ -12,6 +12,14 @@ output:
     number_sections: TRUE
 ---
 
+<style type="text/css">
+  body, h1, h2, h3, h4, h5, h6, p, li, table, .tocify {
+    font-family: "Times New Roman", Times, serif !important;
+  }
+</style>
+
+
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
