@@ -1505,32 +1505,37 @@ Hospital</em>, reúne una de las mayores bases de datos de
 farmacogenómica tumoral, disponible en <a href="https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data">Kaggle</a>.</p>
 <p>A diferencia de otros estudios centrados en un único compuesto, este
 dataset cruza más de 240.000 ensayos dosis-respuesta realizados a 1000
-líneas celulares humanas (<strong>TCGA_DESC</strong>) frente a 300
-fármacos antitumorales. A través de métricas cuantitativas como el
-logaritmo natural de la concentración inhibitoria semimáxima
-(<strong>LN_IC50</strong>) o el área bajo la curva
-(<strong>AUC</strong>), se puede determinar qué tejidos o alteraciones
-genómicas hacen que un tumor resulte <span style="color:red">sensible</span> o <span style="color:green">resistente</span> frente a una terapia dirigida.</p>
+líneas celulares humanas (<strong><code>TCGA_DESC</code></strong>)
+frente a 300 fármacos antitumorales. A través de métricas cuantitativas
+como el logaritmo natural de la concentración inhibitoria semimáxima
+(<strong><code>LN_IC50</code></strong>) o el área bajo la curva
+(<strong><code>AUC</code></strong>), se puede determinar qué tejidos o
+alteraciones genómicas hacen que un tumor resulte <span style="color:red">sensible</span> o <span style="color:green">resistente</span> frente a una terapia dirigida.</p>
+<hr />
 </div>
 <div id="materiales-y-métodos" class="section level1" number="2">
 <h1><span class="header-section-number">2</span> <strong>Materiales y
 Métodos</strong></h1>
 <div id="hipótesis" class="section level2" number="2.1">
 <h2><span class="header-section-number">2.1</span> Hipótesis</h2>
-<p><strong>Hipótesis 1: TCGA_DESC vs LN_IC50</strong></p>
+<p><strong>Hipótesis 1: Sensibilidad farmacológica
+(<code>TCGA_DESC</code>) según el tipo tumoral
+(<code>LN_IC50</code>).</strong></p>
 <ul>
 <li>Hipótesis nula (<span class="math inline">\(H_0\)</span>): la
-distribución (mediana) de la sensibilidad farmacológica (LN_IC50) frente
-a los inhibidores de la ruta seleccionada es igual en todos los tipos
-tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en
-la eficacia del tratamiento.</li>
-<li>Hipótesis alternativa (<span class="math inline">\(H_1\)</span>): Al
-menos uno de los tipos tumorale presenta una mediana de LC_IC50
-significativamente diferente al resto, lo que indica una sensibilidad o
-resistencia diferencial según el origen del tumor.</li>
+distribución (mediana) de la sensibilidad farmacológica
+(<code>LN_IC50</code>) frente a los inhibidores de la ruta seleccionada
+es igual en todos los tipos tumorales evaluados. Es decir, el tipo de
+tejido tumoral no influye en la eficacia del tratamiento.</li>
+<li>Hipótesis alternativa (<span class="math inline">\(H_1\)</span>): al
+menos uno de los tipos tumorales presenta una mediana de
+<code>LN_IC50</code> significativamente diferente al resto, lo que
+indica una sensibilidad o resistencia diferencial según el origen del
+tumor.</li>
 </ul>
-<p><strong>Hipótesis 2: Perfil de respuesta farmacológica según el
-estado MSI y el tejido tumoral</strong></p>
+<p><strong>Hipótesis 2: Perfil de respuesta farmacológica
+(<code>Z_SCORE</code>) según el estado <code>MSI</code> y el tejido
+tumoral (<code>TCGA_DESC</code>).</strong></p>
 <ul>
 <li>Hipótesis nula (<span class="math inline">\(H_0\)</span>): La
 proporción de ensayos con perfil sensible, intermedio y resistente
@@ -1543,6 +1548,24 @@ del tejido de origen del tumor, existiendo diferencias estadísticamente
 significativas en la proporción de respuestas sensibles y resistentes
 entre los grupos analizados.</li>
 </ul>
+<p><strong>Hipótesis 3: Eficacia farmacológica global (<code>AUC</code>)
+según la vía de señalización diana
+(<code>PATHWAY_NAME</code>).</strong></p>
+<ul>
+<li>Hipótesis nula (<span class="math inline">\(H_0\)</span>):la
+distribución (mediana) del área bajo la curva (<code>AUC</code>) no
+representa diferencias estadísticamente significativas entre las
+distintas vias biológicas <code>PATHWAY_NAME</code>) sobre las que
+actúan los fármacos evaluados. Es decir, la ruta molecular atacada no
+determina la eficacia global del tratamiento frente al conjunto de
+líneas tumorales.</li>
+<li>Hipótesis alternativa (<span class="math inline">\(H_1\)</span>): al
+menos una de las vías biológicas (<code>PATHWAY_NAME</code>) presenta
+una mediana de <code>AUC</code>significativamente diferente al resto, lo
+que demuestra que inhibir determinadas rutas de señalización celular
+resulta más eficaz de forma generalizada que atacar otras vías.</li>
+</ul>
+<hr />
 </div>
 </div>
 <div id="resultados" class="section level1" number="3">
