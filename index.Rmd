@@ -1,53 +1,60 @@
 ---
-title: "index"
-author: "Rosalía de Castro"
+title: "Genómica de la sensibilidad a los fármacos en el cáncer"
+author: "Ángela Junco Díaz, Álvaro Molina Bravo y Mario Otero García"
 date: "2026-11-26"
 output: 
   html_document:
     toc: TRUE
+    toc_float: TRUE
     number_sections: TRUE
+    self_contained: TRUE
   github_document:
     toc: TRUE
     number_sections: TRUE
 ---
 
+<style type="text/css">
+  body, h1, h2, h3, h4, h5, h6, p, li, table, .tocify {
+    font-family: "Times New Roman", Times, serif !important;
+  }
+</style>
+
+
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-holiiiii , actualizacion 26-11 a las 20:25
+```{r cargar datasets, echo=FALSE}
+library(readr)
+library(readxl)
 
-
-## Relación entre longitud y anchura del pétalo en *Iris*
-
-## Including Plots
-```{r grafico-iris, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width="80%", fig.cap="Figura 1. Relación entre la longitud y la anchura del pétalo según la especie de Iris"}
-library(ggplot2)
-
-ggplot(iris, aes(x = Petal.Length, y = Petal.Width, color = Species, fill = Species)) +
-  geom_point(size = 2.5, alpha = 0.8) +
-  geom_smooth(method = "lm", se = TRUE, alpha = 0.15) +
-  labs(
-    title = "Morfología floral en especies de Iris",
-    subtitle = "Comparación de dimensiones del pétalo (n = 150)",
-    x = "Longitud del pétalo (cm)",
-    y = "Anchura del pétalo (cm)",
-    color = "Especie",
-    fill = "Especie"
-  )
-
+gdsc <- read.csv("data/GDSC2-dataset.csv")
+células <- read_excel("data/Cell_Lines_Details.xlsx")
 ```
 
 
+# **Introducción**
+La heterogeneidad molecular entre distintos tipos de cáncer provoca que dos tumores puedan responder de forma diferente a un mismo fármaco. Para entender estas posibles diferencias, el proyecto **Genomics of Drug Sensitivity in Cancer (GDSC)**, desarrollado por el *Wellcome Sanger Institute* y el *Massachusetts General Hospital*, reúne una de las mayores bases de datos de farmacogenómica tumoral, disponible en [Kaggle](https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data).
+
+A diferencia de otros estudios centrados en un único compuesto, este dataset cruza más de 240.000 ensayos dosis-respuesta realizados a 1000 líneas celulares humanas (**TCGA_DESC**) frente a 300 fármacos antitumorales. A través de métricas cuantitativas como el logaritmo natural de la concentración inhibitoria semimáxima (**LN_IC50**) o el área bajo la curva (**AUC**), se puede determinar qué tejidos o alteraciones genómicas hacen que un tumor resulte [sensible]{style="color:red"} o [resistente]{style="color:green"} frente a una terapia dirigida.
+
+# **Materiales y Métodos**
+## Hipótesis
+**Hipótesis 1: TCGA_DESC vs LN_IC50**
+
+* Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (LN_IC50) frente a los inhibidores de la ruta seleccionada es igual en todos los tipos tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
+* Hipótesis alternativa ($H_1$): Al menos uno de los tipos tumorale presenta una mediana de LC_IC50 significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor.
+
+**Hipótesis 2: Perfil de respuesta farmacológica según el estado MSI y el tejido tumoral**
+
+* Hipótesis nula ($H_0$): La proporción de ensayos con perfil sensible, intermedio y resistente (definidos a partir del `Z_SCORE`) es independiente del estado de inestabilidad de microsatélites y del tipo de tejido evaluado.
+* Hipótesis alternativa ($H_1$): el perfil de respuesta farmacológica depende del estado `MSI` y del tejido de origen del tumor, existiendo diferencias estadísticamente significativas en la proporción de respuestas sensibles y resistentes entre los grupos analizados.
+
+# **Resultados**
 
 
+# **Conclusión**
 
 
-
-You can also embed plots, for example:
-
-```{r pressure, echo=FALSE}
-plot(pressure)
-```
-
-Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+# **Referencias bibliográficas e Información de la Sesión**
