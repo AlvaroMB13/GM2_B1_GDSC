@@ -1503,24 +1503,251 @@ of Drug Sensitivity in Cancer (GDSC)</strong>, desarrollado por el
 <em>Wellcome Sanger Institute</em> y el <em>Massachusetts General
 Hospital</em>, reúne una de las mayores bases de datos de
 farmacogenómica tumoral, disponible en <a href="https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data">Kaggle</a>.</p>
-<p>A diferencia de otros estudios centrados en un único compuesto, este
-dataset cruza más de 240.000 ensayos dosis-respuesta realizados a 1000
-líneas celulares humanas (<strong><code>TCGA_DESC</code></strong>)
-frente a 300 fármacos antitumorales. A través de métricas cuantitativas
-como el logaritmo natural de la concentración inhibitoria semimáxima
-(<strong><code>LN_IC50</code></strong>) o el área bajo la curva
-(<strong><code>AUC</code></strong>), se puede determinar qué tejidos o
-alteraciones genómicas hacen que un tumor resulte <span style="color:red">sensible</span> o <span style="color:green">resistente</span> frente a una terapia dirigida.</p>
+<p>A diferencia de los ensayos tradicionales centrados en un único
+compuesto, este repositorio permite evaluar a gran escala el
+comportamiento de cientos de líneas celulares humanas frente a un amplio
+panel de fármacos antitumorales. De este modo, es posible identificar
+qué tipos de cáncer resultan intrínsecamente más <span style="color:green;">resistentes</span> o más <span style="color:red;">sensibles</span> a la terapia, así como qué
+compuestos y mecanismos moleculares logran frenar el crecimiento de los
+tumores más refractarios.</p>
+<p>Para abordar este problema, este proyecto plantea una estrategia
+secuencial en cuatro etapas:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Cribado de resistencia tumoral:</strong> Identificar los
+diez tipos de cáncer más <span style="color:green;">resistentes</span>
+del panel global mediante una métrica estandarizada de
+sensibilidad.</li>
+<li><strong>Selección de fármacos eficaces:</strong> Determinar qué diez
+compuestos presentan mayor capacidad inhibitoria sobre ese subconjunto
+de tumores resistentes y analizar cómo varía su respuesta en cada tipo
+tumoral.</li>
+<li><strong>Concordancia funcional por rutas:</strong> Contrastar los
+fármacos más efectivos con las diez rutas de señalización celular más
+eficaces para evaluar su coherencia biológica.</li>
+<li><strong>Modelización predictiva:</strong> Ajustar un modelo lineal
+generalizado (<code>glm</code>) con los fármacos más activos para
+cuantificar cómo varía la eficacia terapéutica.</li>
+</ol>
 <hr />
 </div>
-<div id="materiales-y-métodos" class="section level1" number="2">
-<h1><span class="header-section-number">2</span> <strong>Materiales y
+<div id="descripción-de-los-datos-y-variables" class="section level1" number="2">
+<h1><span class="header-section-number">2</span> Descripción de los
+datos y variables</h1>
+<div id="estructura-y-dimensiones-del-dataset" class="section level2" number="2.1">
+<h2><span class="header-section-number">2.1</span> Estructura y
+dimensiones del dataset</h2>
+<p>El análisis se realiza a partir del archivo
+<code>GDSC-dataset.csv</code> (cargado en R bajo el
+objeto<code>gdsc</code>), que recoge los resultados experimentales de
+los ensayos de viabilidad celular del cribado GDSC2. Cada fila
+representa un ensayo individual entre una línea celular caracterizada y
+un compuesto químico a distintas concentraciones.</p>
+<p>En concreto, el conjunto de datos cuenta con <strong>242036
+observaciones (ensayos)</strong> y <strong>19 variables</strong>,
+integrando información de cerca de 300 fármacos antitumorales evaluados
+sobre alrededor de 1.000 líneas celulares humanas procedentes de
+múltiples tejidos tumorales. Aunque la tabla original incluye distintas
+métricas derivadas de las curvas dosis-respuesta (como
+<code>LN_IC50</code>), en este trabajo se seleccionan exclusivamente las
+cinco variables necesarias para cumplir los objetivos planteados.</p>
+</div>
+<div id="variables-del-estudio" class="section level2" number="2.2">
+<h2><span class="header-section-number">2.2</span> Variables del
+estudio</h2>
+<div id="definición-de-variables-categóricas" class="section level3" number="2.2.1">
+<h3><span class="header-section-number">2.2.1</span> Definición de
+Variables Categóricas</h3>
+<ul>
+<li><p><strong>Variable <code>TCGA_DESC</code> (tipo de tumor):</strong>
+La variable <code>TCGA_DESC</code> indica la clasificación histológica o
+molecular del tipo de cáncer al que pertenece cada línea celular según
+la nomenclatura estandarizada de <em>The Cancer Genome Atlas</em> (por
+ejemplo, <code>PAAD</code>, <code>MESO</code>, <code>LUAD</code> o
+<code>GBM</code>).</p></li>
+<li><p><strong>Variable <code>DRUG_NAME</code> (fármaco
+ensayado):</strong> La variable <code>DRUG_NAME</code> recoge el nombre
+del compuesto farmacológico evaluado en cada ensayo.</p></li>
+<li><p><strong>Variable <code>PATHWAY_NAME</code> (ruta de señalización
+diana):</strong> La variable <code>PATHWAY_NAME</code> clasifica cada
+fármaco según la vía biológica o proceso celular sobre el que actúa
+(como la replicación del ADN, la regulación del ciclo celular o la vía
+PI3K/MTOR).</p></li>
+</ul>
+</div>
+<div id="definición-de-variables-cuantitativas" class="section level3" number="2.2.2">
+<h3><span class="header-section-number">2.2.2</span> Definición de
+Variables Cuantitativas</h3>
+<ul>
+<li><p><strong>Variable <code>Z_SCORE</code> (puntuación estandarizada
+de sensibilidad):</strong> La variable <code>Z_SCORE</code> expresa la
+sensibilidad relativa de una línea celular frente a un fármaco tras
+estandarizar la respuesta respecto al conjunto del panel (media igual a
+0 y desviación típica igual a 1). Valores positivos elevados indican
+menor sensibilidad (mayor resistencia relativa).</p></li>
+<li><p><strong>Variable <code>AUC</code> (área bajo la curva
+dosis-respuesta):</strong> La variable <code>AUC</code> (<em>Area Under
+the Curve</em>) cuantifica de forma continua, en un rango comprendido
+entre 0 y 1, la viabilidad celular integrada a lo largo de todo el
+intervalo de concentraciones ensayadas. Valores bajos de
+<code>AUC</code> reflejan una mayor eficacia farmacológica (mayor
+inhibición celular a dosis bajas).</p></li>
+</ul>
+<hr />
+</div>
+</div>
+</div>
+<div id="materiales-y-métodos" class="section level1" number="3">
+<h1><span class="header-section-number">3</span> <strong>Materiales y
 Métodos</strong></h1>
-<div id="hipótesis" class="section level2" number="2.1">
-<h2><span class="header-section-number">2.1</span> Hipótesis</h2>
+<div id="paquetes." class="section level2" number="3.1">
+<h2><span class="header-section-number">3.1</span> Paquetes.</h2>
+<p>Aqui hay q mencionar los paquetes usado</p>
+</div>
+<div id="selección-previa-identificación-de-los-tumores-más-resistentes." class="section level2" number="3.2">
+<h2><span class="header-section-number">3.2</span> Selección previa:
+identificación de los tumores más resistentes.</h2>
+<p>Antes de contrastar la eficacia de los tratamientos, se realizó un
+cribado sobre el conjunto de datos completo (<code>gdsc</code>)
+ordenando todos los tipos tumorales (<code>TCGA_DESC</code>) según la
+mediana de su <code>Z_SCORE</code>. Dado que valores positivos elevados
+de <code>Z_SCORE</code> indican que se requiere una dosis superior al
+promedio para inhibir el crecimiento celular, este criterio permite
+aislar los <strong>10 tipos de cáncer intrínsecamente más <span style="color:green;">resistentes</span></strong> (excluyendo la
+categoría heterogénea <code>OTHER</code>).</p>
+<pre class="r"><code># 1. Ordendar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
+ranking_resistencia &lt;- gdsc |&gt;
+  group_by(TCGA_DESC) |&gt;
+  summarise(
+    Ensayos = n(),
+    Mediana_Z = median(Z_SCORE)
+  ) |&gt;
+  arrange(desc(Mediana_Z))
+
+# 2. Eliminar la categoría &quot;OTHER&quot; de ranking_resistencia
+ranking_resistencia &lt;- ranking_resistencia |&gt;
+  filter(TCGA_DESC %in% setdiff(TCGA_DESC, &quot;OTHER&quot;))
+
+# 3. Guardar el vector con los 10 tumores más resistentes
+top10_tumores &lt;- head(ranking_resistencia$TCGA_DESC, 10)
+
+# 4. Filtrar el dataset original con esos 10 tumores para los análisis posteriores
+gdsc_top10 &lt;- gdsc |&gt;
+  filter(TCGA_DESC %in% top10_tumores)
+
+# 5 Añadir el nombre completo de cada tumor y mostrar la tabla definitiva en el informe HTML
+tabla_top10 &lt;- head(ranking_resistencia, 10) |&gt; 
+  mutate(
+    Nombre = c(
+      &quot;Adenocarcinoma de páncreas&quot;,
+      &quot;Mesotelioma (pleura/peritoneo)&quot;,
+      &quot;Adenocarcinoma de pulmón&quot;,
+      &quot;Carcinoma hepatocelular (hígado)&quot;,
+      &quot;Cistoadenocarcinoma seroso de ovario&quot;,
+      &quot;Carcinoma endometrial de útero&quot;,
+      &quot;Adenocarcinoma de próstata&quot;,
+      &quot;Glioblastoma multiforme (cerebro)&quot;,
+      &quot;Carcinoma escamoso de pulmón&quot;,
+      &quot;Carcinoma de tiroides&quot;
+    )
+  ) |&gt;
+  select(TCGA_DESC, Nombre, Ensayos, Mediana_Z)
+
+knitr::kable(
+  tabla_top10,
+  digits = 3,
+  col.names = c(&quot;TCGA&quot;, &quot;Tipo de tumor&quot;, &quot;Nº de ensayos&quot;, &quot;Mediana Z-Score&quot;),
+  caption = &quot;Top 10 tipos tumorales más resistentes según su mediana de Z_SCORE.&quot;
+)</code></pre>
+<table style="width:100%;">
+<caption>Top 10 tipos tumorales más resistentes según su mediana de
+Z_SCORE.</caption>
+<colgroup>
+<col width="6%" />
+<col width="51%" />
+<col width="19%" />
+<col width="22%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">TCGA</th>
+<th align="left">Tipo de tumor</th>
+<th align="right">Nº de ensayos</th>
+<th align="right">Mediana Z-Score</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">PAAD</td>
+<td align="left">Adenocarcinoma de páncreas</td>
+<td align="right">7513</td>
+<td align="right">0.679</td>
+</tr>
+<tr class="even">
+<td align="left">MESO</td>
+<td align="left">Mesotelioma (pleura/peritoneo)</td>
+<td align="right">5561</td>
+<td align="right">0.580</td>
+</tr>
+<tr class="odd">
+<td align="left">LUAD</td>
+<td align="left">Adenocarcinoma de pulmón</td>
+<td align="right">15653</td>
+<td align="right">0.387</td>
+</tr>
+<tr class="even">
+<td align="left">LIHC</td>
+<td align="left">Carcinoma hepatocelular (hígado)</td>
+<td align="right">4164</td>
+<td align="right">0.350</td>
+</tr>
+<tr class="odd">
+<td align="left">OV</td>
+<td align="left">Cistoadenocarcinoma seroso de ovario</td>
+<td align="right">8166</td>
+<td align="right">0.348</td>
+</tr>
+<tr class="even">
+<td align="left">UCEC</td>
+<td align="left">Carcinoma endometrial de útero</td>
+<td align="right">2512</td>
+<td align="right">0.324</td>
+</tr>
+<tr class="odd">
+<td align="left">PRAD</td>
+<td align="left">Adenocarcinoma de próstata</td>
+<td align="right">1676</td>
+<td align="right">0.290</td>
+</tr>
+<tr class="even">
+<td align="left">GBM</td>
+<td align="left">Glioblastoma multiforme (cerebro)</td>
+<td align="right">8384</td>
+<td align="right">0.285</td>
+</tr>
+<tr class="odd">
+<td align="left">LUSC</td>
+<td align="left">Carcinoma escamoso de pulmón</td>
+<td align="right">3863</td>
+<td align="right">0.282</td>
+</tr>
+<tr class="even">
+<td align="left">THCA</td>
+<td align="left">Carcinoma de tiroides</td>
+<td align="right">4037</td>
+<td align="right">0.279</td>
+</tr>
+</tbody>
+</table>
+<p>A partir de este filtrado, el subconjuto (<code>gdsc_top10</code>)
+queda restringido a los siguientes diez tumores.</p>
+</div>
+</div>
+<div id="hipótesis-y-modelizado" class="section level1" number="4">
+<h1><span class="header-section-number">4</span> <strong>Hipótesis y
+Modelizado</strong></h1>
 <p><strong>Hipótesis 1: Sensibilidad farmacológica
-(<code>TCGA_DESC</code>) según el tipo tumoral
-(<code>LN_IC50</code>).</strong></p>
+(<code>LN_IC50</code>) según el tipo tumoral
+(<code>TCGA_DESC</code>).</strong></p>
 <ul>
 <li>Hipótesis nula (<span class="math inline">\(H_0\)</span>): la
 distribución (mediana) de la sensibilidad farmacológica
@@ -1533,22 +1760,7 @@ menos uno de los tipos tumorales presenta una mediana de
 indica una sensibilidad o resistencia diferencial según el origen del
 tumor.</li>
 </ul>
-<p><strong>Hipótesis 2: Perfil de respuesta farmacológica
-(<code>Z_SCORE</code>) según el estado <code>MSI</code> y el tejido
-tumoral (<code>TCGA_DESC</code>).</strong></p>
-<ul>
-<li>Hipótesis nula (<span class="math inline">\(H_0\)</span>): La
-proporción de ensayos con perfil sensible, intermedio y resistente
-(definidos a partir del <code>Z_SCORE</code>) es independiente del
-estado de inestabilidad de microsatélites y del tipo de tejido
-evaluado.</li>
-<li>Hipótesis alternativa (<span class="math inline">\(H_1\)</span>): el
-perfil de respuesta farmacológica depende del estado <code>MSI</code> y
-del tejido de origen del tumor, existiendo diferencias estadísticamente
-significativas en la proporción de respuestas sensibles y resistentes
-entre los grupos analizados.</li>
-</ul>
-<p><strong>Hipótesis 3: Eficacia farmacológica global (<code>AUC</code>)
+<p><strong>Hipótesis 2: Eficacia farmacológica global (<code>AUC</code>)
 según la vía de señalización diana
 (<code>PATHWAY_NAME</code>).</strong></p>
 <ul>
@@ -1567,17 +1779,16 @@ resulta más eficaz de forma generalizada que atacar otras vías.</li>
 </ul>
 <hr />
 </div>
-</div>
-<div id="resultados" class="section level1" number="3">
-<h1><span class="header-section-number">3</span>
+<div id="resultados" class="section level1" number="5">
+<h1><span class="header-section-number">5</span>
 <strong>Resultados</strong></h1>
 </div>
-<div id="conclusión" class="section level1" number="4">
-<h1><span class="header-section-number">4</span>
+<div id="conclusión" class="section level1" number="6">
+<h1><span class="header-section-number">6</span>
 <strong>Conclusión</strong></h1>
 </div>
-<div id="referencias-bibliográficas-e-información-de-la-sesión" class="section level1" number="5">
-<h1><span class="header-section-number">5</span> <strong>Referencias
+<div id="referencias-bibliográficas-e-información-de-la-sesión" class="section level1" number="7">
+<h1><span class="header-section-number">7</span> <strong>Referencias
 bibliográficas e Información de la Sesión</strong></h1>
 </div>
 

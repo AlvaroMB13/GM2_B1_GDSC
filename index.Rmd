@@ -11,6 +11,8 @@ output:
   github_document:
     toc: TRUE
     number_sections: TRUE
+  bibliography: libraries.bib
+  link-citations: TRUE
 ---
 
 <style type="text/css">
@@ -22,12 +24,14 @@ output:
 
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 ```
 
 ```{r cargar datasets, echo=FALSE}
 library(readr)
 library(readxl)
+library(dplyr)
+
 
 gdsc <- read.csv("data/GDSC2-dataset.csv")
 células <- read_excel("data/Cell_Lines_Details.xlsx")
@@ -37,23 +41,108 @@ células <- read_excel("data/Cell_Lines_Details.xlsx")
 # **Introducción**
 La heterogeneidad molecular entre distintos tipos de cáncer provoca que dos tumores puedan responder de forma diferente a un mismo fármaco. Para entender estas posibles diferencias, el proyecto **Genomics of Drug Sensitivity in Cancer (GDSC)**, desarrollado por el *Wellcome Sanger Institute* y el *Massachusetts General Hospital*, reúne una de las mayores bases de datos de farmacogenómica tumoral, disponible en [Kaggle](https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data).
 
-A diferencia de otros estudios centrados en un único compuesto, este dataset cruza más de 240.000 ensayos dosis-respuesta realizados a 1000 líneas celulares humanas (**`TCGA_DESC`**) frente a 300 fármacos antitumorales. A través de métricas cuantitativas como el logaritmo natural de la concentración inhibitoria semimáxima (**`LN_IC50`**) o el área bajo la curva (**`AUC`**), se puede determinar qué tejidos o alteraciones genómicas hacen que un tumor resulte [sensible]{style="color:red"} o [resistente]{style="color:green"} frente a una terapia dirigida.
+A diferencia de los ensayos tradicionales centrados en un único compuesto, este repositorio permite evaluar a gran escala el comportamiento de cientos de líneas celulares humanas frente a un amplio panel de fármacos antitumorales. De este modo, es posible identificar qué tipos de cáncer resultan intrínsecamente más [resistentes]{style="color:green;"} o más [sensibles]{style="color:red;"} a la terapia, así como qué compuestos y mecanismos moleculares logran frenar el crecimiento de los tumores más refractarios.
+
+Para abordar este problema, este proyecto plantea una estrategia secuencial en cuatro etapas:
+
+1. **Cribado de resistencia tumoral:** Identificar los diez tipos de cáncer más [resistentes]{style="color:green;"} del panel global mediante una métrica estandarizada de sensibilidad.
+2. **Selección de fármacos eficaces:** Determinar qué diez compuestos presentan mayor capacidad inhibitoria sobre ese subconjunto de tumores resistentes y analizar cómo varía su respuesta en cada tipo tumoral.
+3. **Concordancia funcional por rutas:** Contrastar los fármacos más efectivos con las diez rutas de señalización celular más eficaces para evaluar su coherencia biológica.
+4. **Modelización predictiva:** Ajustar un modelo lineal generalizado (`glm`) con los fármacos más activos para cuantificar cómo varía la eficacia terapéutica.
+
+---
+
+# Descripción de los datos y variables
+
+## Estructura y dimensiones del dataset
+El análisis se realiza a partir del archivo `GDSC-dataset.csv` (cargado en R bajo el objeto`gdsc`), que recoge los resultados experimentales de los ensayos de viabilidad celular del cribado GDSC2. Cada fila representa un ensayo individual entre una línea celular caracterizada y un compuesto químico a distintas concentraciones.
+
+En concreto, el conjunto de datos cuenta con **`r nrow(gdsc)` observaciones (ensayos)** y **`r ncol(gdsc)` variables**, integrando información de cerca de 300 fármacos antitumorales evaluados sobre alrededor de 1.000 líneas celulares humanas procedentes de múltiples tejidos tumorales. Aunque la tabla original incluye distintas métricas derivadas de las curvas dosis-respuesta (como `LN_IC50`), en este trabajo se seleccionan exclusivamente las cinco variables necesarias para cumplir los objetivos planteados.
+
+## Variables del estudio
+
+### Definición de Variables Categóricas
+* **Variable `TCGA_DESC` (tipo de tumor):** La variable `TCGA_DESC` indica la clasificación histológica o molecular del tipo de cáncer al que pertenece cada línea celular según la nomenclatura estandarizada de *The Cancer Genome Atlas* (por ejemplo, `PAAD`, `MESO`, `LUAD` o `GBM`).
+
+* **Variable `DRUG_NAME` (fármaco ensayado):** La variable `DRUG_NAME` recoge el nombre del compuesto farmacológico evaluado en cada ensayo.
+
+* **Variable `PATHWAY_NAME` (ruta de señalización diana):** La variable `PATHWAY_NAME` clasifica cada fármaco según la vía biológica o proceso celular sobre el que actúa (como la replicación del ADN, la regulación del ciclo celular o la vía PI3K/MTOR).
+
+### Definición de Variables Cuantitativas
+* **Variable `Z_SCORE` (puntuación estandarizada de sensibilidad):** La variable `Z_SCORE` expresa la sensibilidad relativa de una línea celular frente a un fármaco tras estandarizar la respuesta respecto al conjunto del panel (media igual a 0 y desviación típica igual a 1). Valores positivos elevados indican menor sensibilidad (mayor resistencia relativa).
+
+* **Variable `AUC` (área bajo la curva dosis-respuesta):** La variable `AUC` (*Area Under the Curve*) cuantifica de forma continua, en un rango comprendido entre 0 y 1, la viabilidad celular integrada a lo largo de todo el intervalo de concentraciones ensayadas. Valores bajos de `AUC` reflejan una mayor eficacia farmacológica (mayor inhibición celular a dosis bajas).
 
 ---
 
 # **Materiales y Métodos**
-## Hipótesis
+## Paquetes.
+
+Aqui hay q mencionar los paquetes usado
+
+
+## Selección previa: identificación de los tumores más resistentes.
+
+Antes de contrastar la eficacia de los tratamientos, se realizó un cribado sobre el conjunto de datos completo (`gdsc`) ordenando todos los tipos tumorales (`TCGA_DESC`) según la mediana de su `Z_SCORE`. Dado que valores positivos elevados de `Z_SCORE` indican que se requiere una dosis superior al promedio para inhibir el crecimiento celular, este criterio permite aislar los **10 tipos de cáncer intrínsecamente más [resistentes]{style="color:green;"}** (excluyendo la categoría heterogénea `OTHER`).
+
+```{r selección-top10-resistentes, echo=TRUE, message=FALSE, warning=FALSE}
+# 1. Ordendar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
+ranking_resistencia <- gdsc |>
+  group_by(TCGA_DESC) |>
+  summarise(
+    Ensayos = n(),
+    Mediana_Z = median(Z_SCORE)
+  ) |>
+  arrange(desc(Mediana_Z))
+
+# 2. Eliminar la categoría "OTHER" de ranking_resistencia
+ranking_resistencia <- ranking_resistencia |>
+  filter(TCGA_DESC %in% setdiff(TCGA_DESC, "OTHER"))
+
+# 3. Guardar el vector con los 10 tumores más resistentes
+top10_tumores <- head(ranking_resistencia$TCGA_DESC, 10)
+
+# 4. Filtrar el dataset original con esos 10 tumores para los análisis posteriores
+gdsc_top10 <- gdsc |>
+  filter(TCGA_DESC %in% top10_tumores)
+
+# 5 Añadir el nombre completo de cada tumor y mostrar la tabla definitiva en el informe HTML
+tabla_top10 <- head(ranking_resistencia, 10) |> 
+  mutate(
+    Nombre = c(
+      "Adenocarcinoma de páncreas",
+      "Mesotelioma (pleura/peritoneo)",
+      "Adenocarcinoma de pulmón",
+      "Carcinoma hepatocelular (hígado)",
+      "Cistoadenocarcinoma seroso de ovario",
+      "Carcinoma endometrial de útero",
+      "Adenocarcinoma de próstata",
+      "Glioblastoma multiforme (cerebro)",
+      "Carcinoma escamoso de pulmón",
+      "Carcinoma de tiroides"
+    )
+  ) |>
+  select(TCGA_DESC, Nombre, Ensayos, Mediana_Z)
+
+knitr::kable(
+  tabla_top10,
+  digits = 3,
+  col.names = c("TCGA", "Tipo de tumor", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "Top 10 tipos tumorales más resistentes según su mediana de Z_SCORE."
+)
+
+```
+A partir de este filtrado, el subconjuto (`gdsc_top10`) queda restringido a los siguientes diez tumores.
+
+
+# **Hipótesis y Modelizado**
 **Hipótesis 1: Sensibilidad farmacológica (`LN_IC50`) según el tipo tumoral (`TCGA_DESC`).**
 
 * Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (`LN_IC50`) frente a los inhibidores de la ruta seleccionada es igual en todos los tipos tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
 * Hipótesis alternativa ($H_1$): al menos uno de los tipos tumorales presenta una mediana de `LN_IC50` significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor.
 
-**Hipótesis 2: Perfil de respuesta farmacológica (`Z_SCORE`) según el estado `MSI` y el tejido tumoral (`TCGA_DESC`).**
 
-* Hipótesis nula ($H_0$): La proporción de ensayos con perfil sensible, intermedio y resistente (definidos a partir del `Z_SCORE`) es independiente del estado de inestabilidad de microsatélites y del tipo de tejido evaluado.
-* Hipótesis alternativa ($H_1$): el perfil de respuesta farmacológica depende del estado `MSI` y del tejido de origen del tumor, existiendo diferencias estadísticamente significativas en la proporción de respuestas sensibles y resistentes entre los grupos analizados.
-
-**Hipótesis 3: Eficacia farmacológica global (`AUC`) según la vía de señalización diana (`PATHWAY_NAME`).**
+**Hipótesis 2: Eficacia farmacológica global (`AUC`) según la vía de señalización diana (`PATHWAY_NAME`).**
 
 * Hipótesis nula ($H_0$):la distribución (mediana) del área bajo la curva (`AUC`) no representa diferencias estadísticamente significativas entre las distintas vias biológicas `PATHWAY_NAME`) sobre las que actúan los fármacos evaluados. Es decir, la ruta molecular atacada no determina la eficacia global del tratamiento frente al conjunto de líneas tumorales.
 * Hipótesis alternativa ($H_1$): al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `AUC`significativamente diferente al resto, lo que demuestra que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
@@ -67,3 +156,11 @@ A diferencia de otros estudios centrados en un único compuesto, este dataset cr
 
 
 # **Referencias bibliográficas e Información de la Sesión**
+
+
+
+
+
+
+
+
