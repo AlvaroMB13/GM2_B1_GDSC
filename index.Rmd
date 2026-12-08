@@ -30,6 +30,7 @@ knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 ```{r cargar datasets, echo=FALSE}
 library(readr)
 library(readxl)
+library(ggplot2)
 library(dplyr)
 
 
@@ -150,6 +151,81 @@ A partir de este filtrado, el subconjuto (`gdsc_top10`) queda restringido a los 
 ---
 
 # **Resultados**
+## **Fármacos más eficaces frente a los tumores más resistentes**
+
+Primero hicimos un filtrado de los datos de `gdsc_top10` en base a la mediana del `Z_SCORE` que nos permite comparar de una forma normalizada la acción biocida sobre los tumores. 
+
+```{r top10 fármacos, echo=TRUE, message=FALSE, warning=FALSE}
+
+# Ordeno por Z_SCORE para seleccionar 10 con menor valor (más eficientes) y al menos 100 réplicas
+
+ranking_fármacos <- gdsc_top10 |>
+  group_by(DRUG_NAME) |> 
+  summarise(
+    ensayos = n(),
+    mediana_Z = median(Z_SCORE),
+    fiabilidad = median(RMSE)
+  ) |> filter(ensayos > 100) |>
+  arrange(desc(mediana_Z))
+
+top10_drugs <- tail(ranking_fármacos$DRUG_NAME, 10)
+
+#selecciono el top 10 de drogas por Z_SCORE
+gdsc_10drugs <- gdsc_top10 |> filter(DRUG_NAME %in% top10_drugs)
+
+#Hago tabla para que se vean bien
+tabla_10drugs <- gdsc_10drugs |> 
+  group_by(DRUG_NAME) |> 
+  summarise(
+    Nº_ensayos = n(),
+    Mediana_Z_Score = median(Z_SCORE)
+  )
+
+
+knitr::kable(
+  tabla_10drugs,
+  digits = 3,
+  col.names = c("Fármaco", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "Top 10 fármacos más efectivos según su mediana de Z_SCORE."
+)
+
+```
+
+Posteriormente, para medir la eficacia independiente de dosis se usaron valores de área bajo la curva dosis-respuesta ajustada (`AUC`). La mediana de estos valores agrupada por el nombre del fármaco frente a cada tumor, nos permite comparar como de eficacies son frente a los distintos grupos tumorales y ver si hay diferencias en los tratamientos.
+
+```{r panelizado farmacos, echo=FALSE}
+
+#Ahora comparo con AUC la eficacia de estos farmacos frente a los tumores
+# Boxplot panelado por fármaco
+#reorder para ordenar TCGA_DESC por la mediana (FUN=median) de AUC.
+ggplot(gdsc_10drugs, aes(x = reorder(TCGA_DESC, AUC, FUN = median), y = AUC, fill = TCGA_DESC)) +
+  geom_boxplot(outlier.size = 0.8, alpha = 0.85, show.legend = FALSE) +
+  # Línea de referencia (AUC= 0.7) para distinguir eficacia alta
+  geom_hline(yintercept = 0.7, linetype = "dashed", color = "red", linewidth = 0.5) +
+  # girar ejes para leer bien los nombres
+  coord_flip() +
+  # panel 2x5
+  facet_wrap(~ DRUG_NAME, scales = "free_y", ncol = 5) +
+  labs(
+    title = "Eficacia (AUC) de los Top 10 Fármacos en Tumores Resistentes",
+    x = "Tipo de Tumor (TCGA)",
+    y = "AUC (Área Bajo la Curva)"
+  ) +
+  theme_bw() +
+  theme(
+    strip.background = element_rect(fill = "navy"),
+    strip.text = element_text(color = "white", face = "bold", size = 9),
+    axis.text.y = element_text(size = 8),
+    axis.text.x = element_text(size = 8),
+    panel.grid.minor = element_blank()
+  )
+
+
+```
+
+
+
+
 
 
 # **Conclusión**
