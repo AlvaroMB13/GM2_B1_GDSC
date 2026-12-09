@@ -88,6 +88,7 @@ Antes de contrastar la eficacia de los tratamientos, se realizó un cribado sobr
 
 ```{r selección-top10-resistentes, echo=TRUE, message=FALSE, warning=FALSE}
 # 1. Ordenar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
+# 1. Ordendar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
 ranking_resistencia <- gdsc |>
   group_by(TCGA_DESC) |>
   summarise(
@@ -224,6 +225,7 @@ ggplot(gdsc_10drugs, aes(x = reorder(TCGA_DESC, AUC, FUN = median), y = AUC, fil
 ```
 
 
+
 ## Relación entre las rutas biológicas más eficaces y los fármacos más eficaces.
 
 En primer lugar, realizamos un filtrado sobre el subconjunto `gdsc_top10` seleccionando las variables de interés (`DRUG_NAME`, `PATHWAY_NAME`, `Z_SCORE` y `AUC`) y descartando tanto los registros con valores perdidos como aquellas categorías sin definición funcional específica (`Other`, `Other, kinases` y `Unclassified`). A partir de estos datos limpios, calculamos la mediana del `Z_SCORE` por ruta biológica para ordenarlas de mayor a menor eficacia relativa.
@@ -334,6 +336,9 @@ ggplot(cruce_h3, aes(x = reorder(DRUG_NAME, -Mediana_Z_Farmaco), y = Mediana_Z_F
   theme(legend.position = "bottom")
 
 ```
+
+
+
 
 
 # **Conclusión**

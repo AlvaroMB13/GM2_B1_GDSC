@@ -1615,6 +1615,7 @@ promedio para inhibir el crecimiento celular, este criterio permite
 aislar los <strong>10 tipos de cáncer intrínsecamente más <span style="color:green;">resistentes</span></strong> (excluyendo la
 categoría heterogénea <code>OTHER</code>).</p>
 <pre class="r"><code># 1. Ordenar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
+# 1. Ordendar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
 ranking_resistencia &lt;- gdsc |&gt;
   group_by(TCGA_DESC) |&gt;
   summarise(
