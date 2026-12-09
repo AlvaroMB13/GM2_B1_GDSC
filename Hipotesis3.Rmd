@@ -1,0 +1,63 @@
+---
+title: "Resolución Hipótesis 3"
+author: "AJD"
+date: "2026-11-26"
+output: 
+  html_document:
+    toc: TRUE
+    toc_float: TRUE
+    number_sections: TRUE
+    self_contained: TRUE
+  github_document:
+    toc: TRUE
+    number_sections: TRUE
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+```
+
+```{r cargar datasets, echo=FALSE}
+library(readr)
+library(readxl)
+library(dplyr)
+library(knitr)
+
+gdsc <- read.csv("data/GDSC2-dataset.csv")
+celulas <- read_excel("data/Cell_Lines_Details.xlsx")
+```
+
+
+# Filtrado Hipótesis 3.
+
+```{r FILTRAR, echo=TRUE}
+
+datos_h3 <- gdsc |> 
+  select(DRUG_NAME, PATHWAY_NAME, AUC) |> 
+  filter(!is.na(PATHWAY_NAME), !is.na(AUC)) |>
+  filter(!PATHWAY_NAME %in% c("Other", "Other, kinases", "Unclassified"))
+
+```
+
+---
+
+# Tabla descriptiva por ruta (ordenada de mayor eficacia/menor AUC a menor eficacia).
+
+```{r, echo=FALSE}
+
+resumen_h3 <- datos_h3 %>%
+  group_by(PATHWAY_NAME) %>%
+  summarise(
+    Ensayos = n(),
+    Mediana_AUC = round(median(AUC), 4),
+    IQR_AUC = round(IQR(AUC), 4),
+    Media_AUC = round(mean(AUC), 4),
+    SD_AUC = round(sd(AUC), 4)
+  ) %>%
+  arrange(Mediana_AUC)
+
+
+kable(head (resumen_h3, 10), caption = "Estadísticos descriptivos del AUC según la vía de señalización diana")
+```
+
+

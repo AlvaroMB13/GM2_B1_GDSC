@@ -150,6 +150,7 @@ A partir de este filtrado, el subconjuto (`gdsc_top10`) queda restringido a los 
 
 ---
 
+
 # **Resultados**
 ## **Fármacos más eficaces frente a los tumores más resistentes**
 
