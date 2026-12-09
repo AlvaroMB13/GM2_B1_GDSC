@@ -259,7 +259,7 @@ ggplot(cruce_h3, aes(x = reorder(DRUG_NAME, -Mediana_Z_Farmaco), y = Mediana_Z_F
     title = "Top 10 Fármacos y coincidencia con las Top 10 Rutas",
     x = "Fármaco",
     y = "Mediana Z-Score",
-    fill = "¿Ruta en Top 10?"
+    fill = "¿Pertenece a las Top 10 rutas más eficaces?"
   ) +
   theme_bw() +
   theme(legend.position = "bottom")
