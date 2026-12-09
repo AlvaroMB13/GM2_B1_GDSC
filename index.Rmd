@@ -281,7 +281,7 @@ knitr::kable(
 
 ```
 
-Al aplicar el test de Kruskal-Wallis se obtiene un estadístico $\chi^2$ de `r tabla_kw$Estadistico` que es muy inferior al p-valor `r tabla_kw$p_valor`, por lo que rechazamos la igualdad entre grupos. Esto confirma que existen diferencias estadísticamente significativas en la eficacia (`AUC`) entre las diez rutas biológicas seleccionadas, demostrando que la vía diana condiciona la respuesta al tratamiento.
+Al aplicar el test de Kruskal-Wallis se obtiene un valor estadístico $\chi^2$ de `r tabla_kw$Estadistico` que es muy inferior al p-valor `r tabla_kw$p_valor`, por lo que rechazamos la igualdad entre grupos. Esto confirma que existen diferencias estadísticamente significativas en la eficacia (`AUC`) entre las diez rutas biológicas seleccionadas, demostrando que la vía diana condiciona la respuesta al tratamiento.
 
 Finalmente, cruzamos el ranking de las diez rutas más eficaces con los diez fármacos más efectivos obtenidos previamente (`gdsc_10drugs`). De este modo, verificamos de forma directa qué vía de señalización tiene asignada cada compuesto en el conjunto de datos y comprobamos si dicha diana coincide con el grupo de rutas de mayor eficacia global.
 
