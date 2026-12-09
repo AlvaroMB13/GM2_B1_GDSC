@@ -43,7 +43,7 @@ A diferencia de otros estudios centrados en un único compuesto, este dataset cr
 
 # **Materiales y Métodos**
 ## Hipótesis
-**Hipótesis 1: Sensibilidad farmacológica (`TCGA_DESC`) según el tipo tumoral (`LN_IC50`).**
+**Hipótesis 1: Sensibilidad farmacológica (`LN_IC50`) según el tipo tumoral (`TCGA_DESC`).**
 
 * Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (`LN_IC50`) frente a los inhibidores de la ruta seleccionada es igual en todos los tipos tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
 * Hipótesis alternativa ($H_1$): al menos uno de los tipos tumorales presenta una mediana de `LN_IC50` significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor.
@@ -59,6 +59,7 @@ A diferencia de otros estudios centrados en un único compuesto, este dataset cr
 * Hipótesis alternativa ($H_1$): al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `AUC`significativamente diferente al resto, lo que demuestra que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
 
 ---
+
 
 # **Resultados**
 
