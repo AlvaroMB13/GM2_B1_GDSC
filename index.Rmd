@@ -87,6 +87,7 @@ Aqui hay q mencionar los paquetes usado
 Antes de contrastar la eficacia de los tratamientos, se realizó un cribado sobre el conjunto de datos completo (`gdsc`) ordenando todos los tipos tumorales (`TCGA_DESC`) según la mediana de su `Z_SCORE`. Dado que valores positivos elevados de `Z_SCORE` indican que se requiere una dosis superior al promedio para inhibir el crecimiento celular, este criterio permite aislar los **10 tipos de cáncer intrínsecamente más [resistentes]{style="color:green;"}** (excluyendo la categoría heterogénea `OTHER`).
 
 ```{r selección-top10-resistentes, echo=TRUE, message=FALSE, warning=FALSE}
+# 1. Ordenar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
 # 1. Ordendar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
 ranking_resistencia <- gdsc |>
   group_by(TCGA_DESC) |>
@@ -224,6 +225,118 @@ ggplot(gdsc_10drugs, aes(x = reorder(TCGA_DESC, AUC, FUN = median), y = AUC, fil
 
 ```
 
+
+
+## Relación entre las rutas biológicas más eficaces y los fármacos más eficaces.
+
+En primer lugar, realizamos un filtrado sobre el subconjunto `gdsc_top10` seleccionando las variables de interés (`DRUG_NAME`, `PATHWAY_NAME`, `Z_SCORE` y `AUC`) y descartando tanto los registros con valores perdidos como aquellas categorías sin definición funcional específica (`Other`, `Other, kinases` y `Unclassified`). A partir de estos datos limpios, calculamos la mediana del `Z_SCORE` por ruta biológica para ordenarlas de mayor a menor eficacia relativa.
+
+```{r filtrar_y_ranking_h3, echo=TRUE, message=FALSE, warning=FALSE}
+# Partimos de los datos filtrados seleccionando las variables de interés
+# y eliminando valores nulos o rutas sin clasificar
+datos_h3 <- gdsc_top10 |> 
+  select(DRUG_NAME, PATHWAY_NAME, Z_SCORE, AUC) |> 
+  filter(!is.na(PATHWAY_NAME), !is.na(Z_SCORE), !is.na(AUC)) |>
+  filter(!PATHWAY_NAME %in% c("Other", "Other, kinases", "Unclassified"))
+
+# Agrupamos por ruta y calculamos la mediana del Z-Score (menor valor = más eficacia)
+resumen_h3 <- datos_h3 |>
+  group_by(PATHWAY_NAME) |>
+  summarise(
+    Ensayos = n(),
+    Mediana_Z = round(median(Z_SCORE), 4)
+  ) |>
+  arrange(Mediana_Z)
+
+# Guardamos los nombres de las 10 rutas más eficaces para el cruce posterior
+top10_rutas <- head(resumen_h3$PATHWAY_NAME, 10)
+
+# Tabla descriptiva con las 10 rutas más eficaces
+knitr::kable(
+  head(resumen_h3, 10),
+  col.names = c("Ruta biológica (PATHWAY_NAME)", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "Top 10 rutas biológicas más eficaces según su mediana de Z-SCORE."
+)
+```
+
+Tras ello, para evaluar la eficacia independiente de dosis entre estas diez rutas principales, empleamos los valores del área bajo la curva dosis-respuesta (`AUC`). Dado que las distribuciones farmacológicas no siguen una normalidad estricta, aplicamos el test no paramétrico de **Kruskal-Wallis** con el objetivo de comprobar si existen diferencias estadísticamente significativas en la respuesta citotóxica según la vía de señalización diana.
+
+```{r Test_Kruskal_Wallis, echo=TRUE, message=FALSE, warning=FALSE}
+
+# Filtramos el dataset para quedarnos únicamente con las 10 mejores rutas
+datos_h3_top10 <- datos_h3 |>
+  filter(PATHWAY_NAME %in% top10_rutas)
+
+# Aplicamos el test no paramétrico de Kruskal-Wallis sobre el AUC
+kw <- kruskal.test(AUC ~ PATHWAY_NAME, data = datos_h3_top10)
+
+tabla_kw <- data.frame(
+  Test = "Kruskal-Wallis",
+  Estadistico = round(kw$statistic, 2),
+  p_valor = format.pval(kw$p.value, eps = 0.001)
+)
+
+knitr::kable(
+  tabla_kw, 
+  row.names = FALSE, 
+  caption = "Contraste de Kruskal-Wallis del AUC entre las 10 rutas más eficaces."
+)
+
+```
+
+Al aplicar el test de Kruskal-Wallis se obtiene un valor estadístico $\chi^2$ de `r tabla_kw$Estadistico` que es muy inferior al p-valor `r tabla_kw$p_valor`, por lo que rechazamos la igualdad entre grupos. Esto confirma que existen diferencias estadísticamente significativas en la eficacia (`AUC`) entre las diez rutas biológicas seleccionadas, demostrando que la vía diana condiciona la respuesta al tratamiento.
+
+Finalmente, cruzamos el ranking de las diez rutas más eficaces con los diez fármacos más efectivos obtenidos previamente (`gdsc_10drugs`). De este modo, verificamos de forma directa qué vía de señalización tiene asignada cada compuesto en el conjunto de datos y comprobamos si dicha diana coincide con el grupo de rutas de mayor eficacia global.
+
+```{r RepresentaciónGráfica, echo=TRUE, message=FALSE, warning=FALSE}
+
+# Extraemos la ruta asignada a cada uno de los 10 fármacos más eficaces (gdsc_10drugs)
+# y comprobamos si pertenece a nuestra lista top10_rutas
+cruce_h3 <- gdsc_10drugs |>
+  group_by(DRUG_NAME, PATHWAY_NAME) |>
+  summarise(
+    Mediana_Z_Farmaco = round(median(Z_SCORE), 4),
+    .groups = "drop"
+  ) |>
+  mutate(
+    En_Top10_Rutas = ifelse(PATHWAY_NAME %in% top10_rutas, "Sí", "No")
+  ) |>
+  arrange(Mediana_Z_Farmaco)
+
+# Tabla de comparación directa fármaco - ruta.
+knitr::kable(
+  cruce_h3,
+  col.names = c("Fármaco (gdsc_10drugs)", "Ruta asignada", "Mediana Z-Score", "¿Aparece en las 10 Rutas más Eficaces?"),
+  caption = "Comprobación de coincidencia entre las rutas de los 10 mejores fármacos y las 10 rutas más eficaces."
+)
+
+```
+
+```{r grafico_h3, echo=FALSE, message=FALSE, warning=FALSE, fig.cap="Distribución de los 10 fármacos más eficaces según su mediana de Z-Score, indicando la ruta biológica asignada a cada compuesto y su pertenencia al Top 10 de rutas más eficaces (en azul)."}
+
+ggplot(cruce_h3, aes(x = reorder(DRUG_NAME, -Mediana_Z_Farmaco), y = Mediana_Z_Farmaco, fill = En_Top10_Rutas)) +
+  geom_col(alpha = 0.85) +
+  geom_text(
+    aes(
+      label = PATHWAY_NAME,
+      hjust = ifelse(Mediana_Z_Farmaco < 0, -0.05, -0.05),
+      y = ifelse(Mediana_Z_Farmaco < 0, 0, Mediana_Z_Farmaco)
+    ),
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("Sí" = "#2b5c8f", "No" = "grey65")) +
+  coord_flip() +
+  expand_limits(y = max(cruce_h3$Mediana_Z_Farmaco) * 1.85) +
+  labs(
+    title = "Top 10 Fármacos y coincidencia con las Top 10 Rutas",
+    x = "Fármaco",
+    y = "Mediana Z-Score",
+    fill = "¿Pertenece a las Top 10 rutas más eficaces?"
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+
+```
 
 
 
