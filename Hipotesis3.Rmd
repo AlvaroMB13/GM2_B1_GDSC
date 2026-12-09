@@ -22,42 +22,281 @@ library(readr)
 library(readxl)
 library(dplyr)
 library(knitr)
+library(ggplot2)
 
 gdsc <- read.csv("data/GDSC2-dataset.csv")
 celulas <- read_excel("data/Cell_Lines_Details.xlsx")
 ```
 
+---
 
-# Filtrado Hipótesis 3.
+```{r selección-top10-resistentes, echo=TRUE, message=FALSE, warning=FALSE}
+# 1. Ordenar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
+ranking_resistencia <- gdsc |>
+  group_by(TCGA_DESC) |>
+  summarise(
+    Ensayos = n(),
+    Mediana_Z = median(Z_SCORE)
+  ) |>
+  arrange(desc(Mediana_Z))
 
-```{r FILTRAR, echo=TRUE}
+# 2. Eliminar la categoría "OTHER" de ranking_resistencia
+ranking_resistencia <- ranking_resistencia |>
+  filter(TCGA_DESC %in% setdiff(TCGA_DESC, "OTHER"))
 
-datos_h3 <- gdsc |> 
-  select(DRUG_NAME, PATHWAY_NAME, AUC) |> 
-  filter(!is.na(PATHWAY_NAME), !is.na(AUC)) |>
+# 3. Guardar el vector con los 10 tumores más resistentes
+top10_tumores <- head(ranking_resistencia$TCGA_DESC, 10)
+
+# 4. Filtrar el dataset original con esos 10 tumores para los análisis posteriores
+gdsc_top10 <- gdsc |>
+  filter(TCGA_DESC %in% top10_tumores)
+
+# 5 Añadir el nombre completo de cada tumor y mostrar la tabla definitiva en el informe HTML
+tabla_top10 <- head(ranking_resistencia, 10) |> 
+  mutate(
+    Nombre = c(
+      "Adenocarcinoma de páncreas",
+      "Mesotelioma (pleura/peritoneo)",
+      "Adenocarcinoma de pulmón",
+      "Carcinoma hepatocelular (hígado)",
+      "Cistoadenocarcinoma seroso de ovario",
+      "Carcinoma endometrial de útero",
+      "Adenocarcinoma de próstata",
+      "Glioblastoma multiforme (cerebro)",
+      "Carcinoma escamoso de pulmón",
+      "Carcinoma de tiroides"
+    )
+  ) |>
+  select(TCGA_DESC, Nombre, Ensayos, Mediana_Z)
+
+knitr::kable(
+  tabla_top10,
+  digits = 3,
+  col.names = c("TCGA", "Tipo de tumor", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "Top 10 tipos tumorales más resistentes según su mediana de Z_SCORE."
+)
+
+```
+
+---
+
+```{r top10 fármacos, echo=TRUE, message=FALSE, warning=FALSE}
+
+# Ordeno por Z_SCORE para seleccionar 10 con menor valor (más eficientes) y al menos 100 réplicas
+
+ranking_fármacos <- gdsc_top10 |>
+  group_by(DRUG_NAME) |> 
+  summarise(
+    ensayos = n(),
+    mediana_Z = median(Z_SCORE),
+    fiabilidad = median(RMSE)
+  ) |> filter(ensayos > 100) |>
+  arrange(desc(mediana_Z))
+
+top10_drugs <- tail(ranking_fármacos$DRUG_NAME, 10)
+
+#selecciono el top 10 de drogas por Z_SCORE
+gdsc_10drugs <- gdsc_top10 |> filter(DRUG_NAME %in% top10_drugs)
+
+#Hago tabla para que se vean bien
+tabla_10drugs <- gdsc_10drugs |> 
+  group_by(DRUG_NAME) |> 
+  summarise(
+    Nº_ensayos = n(),
+    Mediana_Z_Score = median(Z_SCORE)
+  )
+
+
+knitr::kable(
+  tabla_10drugs,
+  digits = 3,
+  col.names = c("Fármaco", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "Top 10 fármacos más efectivos según su mediana de Z_SCORE."
+)
+
+```
+
+
+
+
+
+
+
+
+
+
+---
+
+
+# Hipótesis 3: Comparación entre las 10 rutas más eficaces y los 10 fármacos
+
+## Filtrado datos.
+
+```{r filtrar_h3, echo=TRUE}
+
+# Partimos de los datos filtrados seleccionando las variables de interés
+# y eliminando valores nulos o rutas sin clasificar
+
+datos_h3 <- gdsc_top10 |> 
+  select(DRUG_NAME, PATHWAY_NAME, Z_SCORE, AUC) |> 
+  filter(!is.na(PATHWAY_NAME), !is.na(Z_SCORE), !is.na(AUC)) |>
   filter(!PATHWAY_NAME %in% c("Other", "Other, kinases", "Unclassified"))
 
 ```
 
 ---
 
-# Tabla descriptiva por ruta (ordenada de mayor eficacia/menor AUC a menor eficacia).
+# Tabla de las 10 rutas biológicas más eficaces según Z-SCORE.
 
-```{r, echo=FALSE}
+```{r, echo=TRUE}
 
-resumen_h3 <- datos_h3 %>%
-  group_by(PATHWAY_NAME) %>%
+# Agrupamos por ruta y calculamos la mediana del Z-Score (menor valor = más eficacia).
+
+resumen_h3 <- datos_h3 |>
+  group_by(PATHWAY_NAME) |>
   summarise(
     Ensayos = n(),
-    Mediana_AUC = round(median(AUC), 4),
-    IQR_AUC = round(IQR(AUC), 4),
-    Media_AUC = round(mean(AUC), 4),
-    SD_AUC = round(sd(AUC), 4)
-  ) %>%
-  arrange(Mediana_AUC)
+    Mediana_Z = round(median(Z_SCORE), 4)
+  ) |>
+  arrange(Mediana_Z)
 
 
-kable(head (resumen_h3, 10), caption = "Estadísticos descriptivos del AUC según la vía de señalización diana")
+# Guardamos los nombres de las 10 rutas más eficaces para el cruce posterior.
+
+top10_rutas <- head(resumen_h3$PATHWAY_NAME, 10)
+
+
+# Tabla descriptiva con las 10 rutas más eficaces.
+
+knitr::kable(
+  head(resumen_h3, 10),
+  col.names = c("Ruta biológica (PATHWAY_NAME)", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "10 rutas biológicas más eficaces según Z-Score."
+)
+
 ```
+
+
+# Contraste de hipótesis: Kruskal-Wallis entre las 10 rutas más eficaces (según AUC).
+
+```{r, echo = TRUE}
+
+# Filtramos el dataset para quedarnos únicamente con las 10  mejores rutas.
+
+datos_h3_top10 <- datos_h3 |>
+  filter(PATHWAY_NAME %in% top10_rutas)
+
+
+# Aplicamos el test no paramétrico de Kruskal-Wallis sobre el AUC.
+
+kw <- kruskal.test(AUC ~ PATHWAY_NAME, data = datos_h3_top10)
+
+tabla_kw <- data.frame(
+  Test = "Kruskal-Wallis",
+  Estadistico = round(kw$statistic, 2),
+  p_valor = format.pval(kw$p.value, eps = 0.001)
+)
+
+knitr::kable(tabla_kw, row.names = FALSE, caption = "Contraste de Kruskal-Wallis del AUC entre las 10 rutas más eficaces.")
+
+```
+
+
+# Comprobación y Cruce con los 10 fármacos más eficaces. 
+
+```{r, echo=TRUE}
+
+# Extraemos la ruta asignada a cada uno de los 10 fármacos más eficaces (gdsc_10drugs)
+# y comprobamos si pertenece a nuestra lista top10_rutas
+
+cruce_h3 <- gdsc_10drugs |>
+  group_by(DRUG_NAME, PATHWAY_NAME) |>
+  summarise(
+    Mediana_Z_Farmaco = round(median(Z_SCORE), 4),
+    .groups = "drop"
+  ) |>
+  mutate(
+    En_Top10_Rutas = ifelse(PATHWAY_NAME %in% top10_rutas, "Sí", "No")
+  ) |>
+  arrange(Mediana_Z_Farmaco)
+
+```
+
+## Tabla de comparación directa fármaco - ruta.
+
+```{r, echo=TRUE}
+
+knitr::kable(
+  cruce_h3,
+  col.names = c("Fármaco (gdsc_10drugs)", "Ruta asignada", "Mediana Z-Score", "¿Aparece en las 10 Rutas más Efiaces?"),
+  caption = "Comprobación de coincidencia entre las rutas de los 10 mejores fármacos y las 10 rutas más eficaces."
+)
+
+```
+
+
+
+# Representación Gráfica.
+
+```{r, echo = TRUE}
+
+# Gráfico de barras horizontal mostrando el número de fármacos por ruta
+
+ggplot(cruce_h3, aes(x = reorder(DRUG_NAME, -Mediana_Z_Farmaco), y = Mediana_Z_Farmaco, fill = En_Top10_Rutas)) +
+  geom_col(alpha = 0.85) +
+  geom_text(
+    aes(
+      label = PATHWAY_NAME,
+      hjust = ifelse(Mediana_Z_Farmaco < 0, -0.05, -0.05),
+      y = ifelse(Mediana_Z_Farmaco < 0, 0, Mediana_Z_Farmaco)
+    ),
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("Sí" = "#2b5c8f", "No" = "grey65")) +
+  coord_flip() +
+  expand_limits(y = max(cruce_h3$Mediana_Z_Farmaco) * 1.85) +
+  labs(
+    title = "Top 10 Fármacos y coincidencia con las Top 10 Rutas",
+    x = "Fármaco",
+    y = "Mediana Z-Score",
+    fill = "¿Ruta en Top 10?"
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

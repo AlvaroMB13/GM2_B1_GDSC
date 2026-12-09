@@ -11,6 +11,8 @@ output:
   github_document:
     toc: TRUE
     number_sections: TRUE
+  bibliography: libraries.bib
+  link-citations: TRUE
 ---
 
 <style type="text/css">
@@ -22,12 +24,15 @@ output:
 
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 ```
 
 ```{r cargar datasets, echo=FALSE}
 library(readr)
 library(readxl)
+library(ggplot2)
+library(dplyr)
+
 
 gdsc <- read.csv("data/GDSC2-dataset.csv")
 células <- read_excel("data/Cell_Lines_Details.xlsx")
@@ -37,34 +42,309 @@ células <- read_excel("data/Cell_Lines_Details.xlsx")
 # **Introducción**
 La heterogeneidad molecular entre distintos tipos de cáncer provoca que dos tumores puedan responder de forma diferente a un mismo fármaco. Para entender estas posibles diferencias, el proyecto **Genomics of Drug Sensitivity in Cancer (GDSC)**, desarrollado por el *Wellcome Sanger Institute* y el *Massachusetts General Hospital*, reúne una de las mayores bases de datos de farmacogenómica tumoral, disponible en [Kaggle](https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data).
 
-A diferencia de otros estudios centrados en un único compuesto, este dataset cruza más de 240.000 ensayos dosis-respuesta realizados a 1000 líneas celulares humanas (**`TCGA_DESC`**) frente a 300 fármacos antitumorales. A través de métricas cuantitativas como el logaritmo natural de la concentración inhibitoria semimáxima (**`LN_IC50`**) o el área bajo la curva (**`AUC`**), se puede determinar qué tejidos o alteraciones genómicas hacen que un tumor resulte [sensible]{style="color:red"} o [resistente]{style="color:green"} frente a una terapia dirigida.
+A diferencia de los ensayos tradicionales centrados en un único compuesto, este repositorio permite evaluar a gran escala el comportamiento de cientos de líneas celulares humanas frente a un amplio panel de fármacos antitumorales. De este modo, es posible identificar qué tipos de cáncer resultan intrínsecamente más [resistentes]{style="color:green;"} o más [sensibles]{style="color:red;"} a la terapia, así como qué compuestos y mecanismos moleculares logran frenar el crecimiento de los tumores más refractarios.
+
+Para abordar este problema, este proyecto plantea una estrategia secuencial en cuatro etapas:
+
+1. **Cribado de resistencia tumoral:** Identificar los diez tipos de cáncer más [resistentes]{style="color:green;"} del panel global mediante una métrica estandarizada de sensibilidad.
+2. **Selección de fármacos eficaces:** Determinar qué diez compuestos presentan mayor capacidad inhibitoria sobre ese subconjunto de tumores resistentes y analizar cómo varía su respuesta en cada tipo tumoral.
+3. **Concordancia funcional por rutas:** Contrastar los fármacos más efectivos con las diez rutas de señalización celular más eficaces para evaluar su coherencia biológica.
+4. **Modelización predictiva:** Ajustar un modelo lineal generalizado (`glm`) con los fármacos más activos para cuantificar cómo varía la eficacia terapéutica.
+
+---
+
+# Descripción de los datos y variables
+
+## Estructura y dimensiones del dataset
+El análisis se realiza a partir del archivo `GDSC-dataset.csv` (cargado en R bajo el objeto`gdsc`), que recoge los resultados experimentales de los ensayos de viabilidad celular del cribado GDSC2. Cada fila representa un ensayo individual entre una línea celular caracterizada y un compuesto químico a distintas concentraciones.
+
+En concreto, el conjunto de datos cuenta con **`r nrow(gdsc)` observaciones (ensayos)** y **`r ncol(gdsc)` variables**, integrando información de cerca de 300 fármacos antitumorales evaluados sobre alrededor de 1.000 líneas celulares humanas procedentes de múltiples tejidos tumorales. Aunque la tabla original incluye distintas métricas derivadas de las curvas dosis-respuesta (como `LN_IC50`), en este trabajo se seleccionan exclusivamente las cinco variables necesarias para cumplir los objetivos planteados.
+
+## Variables del estudio
+
+### Definición de Variables Categóricas
+* **Variable `TCGA_DESC` (tipo de tumor):** La variable `TCGA_DESC` indica la clasificación histológica o molecular del tipo de cáncer al que pertenece cada línea celular según la nomenclatura estandarizada de *The Cancer Genome Atlas* (por ejemplo, `PAAD`, `MESO`, `LUAD` o `GBM`).
+
+* **Variable `DRUG_NAME` (fármaco ensayado):** La variable `DRUG_NAME` recoge el nombre del compuesto farmacológico evaluado en cada ensayo.
+
+* **Variable `PATHWAY_NAME` (ruta de señalización diana):** La variable `PATHWAY_NAME` clasifica cada fármaco según la vía biológica o proceso celular sobre el que actúa (como la replicación del ADN, la regulación del ciclo celular o la vía PI3K/MTOR).
+
+### Definición de Variables Cuantitativas
+* **Variable `Z_SCORE` (puntuación estandarizada de sensibilidad):** La variable `Z_SCORE` expresa la sensibilidad relativa de una línea celular frente a un fármaco tras estandarizar la respuesta respecto al conjunto del panel (media igual a 0 y desviación típica igual a 1). Valores positivos elevados indican menor sensibilidad (mayor resistencia relativa).
+
+* **Variable `AUC` (área bajo la curva dosis-respuesta):** La variable `AUC` (*Area Under the Curve*) cuantifica de forma continua, en un rango comprendido entre 0 y 1, la viabilidad celular integrada a lo largo de todo el intervalo de concentraciones ensayadas. Valores bajos de `AUC` reflejan una mayor eficacia farmacológica (mayor inhibición celular a dosis bajas).
 
 ---
 
 # **Materiales y Métodos**
-## Hipótesis
+## Paquetes.
+
+Aqui hay q mencionar los paquetes usado
+
+
+## Selección previa: identificación de los tumores más resistentes.
+
+Antes de contrastar la eficacia de los tratamientos, se realizó un cribado sobre el conjunto de datos completo (`gdsc`) ordenando todos los tipos tumorales (`TCGA_DESC`) según la mediana de su `Z_SCORE`. Dado que valores positivos elevados de `Z_SCORE` indican que se requiere una dosis superior al promedio para inhibir el crecimiento celular, este criterio permite aislar los **10 tipos de cáncer intrínsecamente más [resistentes]{style="color:green;"}** (excluyendo la categoría heterogénea `OTHER`).
+
+```{r selección-top10-resistentes, echo=TRUE, message=FALSE, warning=FALSE}
+# 1. Ordenar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
+ranking_resistencia <- gdsc |>
+  group_by(TCGA_DESC) |>
+  summarise(
+    Ensayos = n(),
+    Mediana_Z = median(Z_SCORE)
+  ) |>
+  arrange(desc(Mediana_Z))
+
+# 2. Eliminar la categoría "OTHER" de ranking_resistencia
+ranking_resistencia <- ranking_resistencia |>
+  filter(TCGA_DESC %in% setdiff(TCGA_DESC, "OTHER"))
+
+# 3. Guardar el vector con los 10 tumores más resistentes
+top10_tumores <- head(ranking_resistencia$TCGA_DESC, 10)
+
+# 4. Filtrar el dataset original con esos 10 tumores para los análisis posteriores
+gdsc_top10 <- gdsc |>
+  filter(TCGA_DESC %in% top10_tumores)
+
+# 5 Añadir el nombre completo de cada tumor y mostrar la tabla definitiva en el informe HTML
+tabla_top10 <- head(ranking_resistencia, 10) |> 
+  mutate(
+    Nombre = c(
+      "Adenocarcinoma de páncreas",
+      "Mesotelioma (pleura/peritoneo)",
+      "Adenocarcinoma de pulmón",
+      "Carcinoma hepatocelular (hígado)",
+      "Cistoadenocarcinoma seroso de ovario",
+      "Carcinoma endometrial de útero",
+      "Adenocarcinoma de próstata",
+      "Glioblastoma multiforme (cerebro)",
+      "Carcinoma escamoso de pulmón",
+      "Carcinoma de tiroides"
+    )
+  ) |>
+  select(TCGA_DESC, Nombre, Ensayos, Mediana_Z)
+
+knitr::kable(
+  tabla_top10,
+  digits = 3,
+  col.names = c("TCGA", "Tipo de tumor", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "Top 10 tipos tumorales más resistentes según su mediana de Z_SCORE."
+)
+
+```
+A partir de este filtrado, el subconjuto (`gdsc_top10`) queda restringido a los siguientes diez tumores.
+
+
+# **Hipótesis y Modelizado**
 **Hipótesis 1: Sensibilidad farmacológica (`LN_IC50`) según el tipo tumoral (`TCGA_DESC`).**
 
 * Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (`LN_IC50`) frente a los inhibidores de la ruta seleccionada es igual en todos los tipos tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
 * Hipótesis alternativa ($H_1$): al menos uno de los tipos tumorales presenta una mediana de `LN_IC50` significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor.
 
-**Hipótesis 2: Perfil de respuesta farmacológica (`Z_SCORE`) según el estado `MSI` y el tejido tumoral (`TCGA_DESC`).**
 
-* Hipótesis nula ($H_0$): La proporción de ensayos con perfil sensible, intermedio y resistente (definidos a partir del `Z_SCORE`) es independiente del estado de inestabilidad de microsatélites y del tipo de tejido evaluado.
-* Hipótesis alternativa ($H_1$): el perfil de respuesta farmacológica depende del estado `MSI` y del tejido de origen del tumor, existiendo diferencias estadísticamente significativas en la proporción de respuestas sensibles y resistentes entre los grupos analizados.
-
-**Hipótesis 3: Eficacia farmacológica global (`AUC`) según la vía de señalización diana (`PATHWAY_NAME`).**
+**Hipótesis 2: Eficacia farmacológica global (`AUC`) según la vía de señalización diana (`PATHWAY_NAME`).**
 
 * Hipótesis nula ($H_0$):la distribución (mediana) del área bajo la curva (`AUC`) no representa diferencias estadísticamente significativas entre las distintas vias biológicas `PATHWAY_NAME`) sobre las que actúan los fármacos evaluados. Es decir, la ruta molecular atacada no determina la eficacia global del tratamiento frente al conjunto de líneas tumorales.
 * Hipótesis alternativa ($H_1$): al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `AUC`significativamente diferente al resto, lo que demuestra que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
 
 ---
 
-
 # **Resultados**
+## **Fármacos más eficaces frente a los tumores más resistentes**
+
+Primero hicimos un filtrado de los datos de `gdsc_top10` en base a la mediana del `Z_SCORE` que nos permite comparar de una forma normalizada la acción biocida sobre los tumores. 
+
+```{r top10 fármacos, echo=TRUE, message=FALSE, warning=FALSE}
+
+# Ordeno por Z_SCORE para seleccionar 10 con menor valor (más eficientes) y al menos 100 réplicas
+
+ranking_fármacos <- gdsc_top10 |>
+  group_by(DRUG_NAME) |> 
+  summarise(
+    ensayos = n(),
+    mediana_Z = median(Z_SCORE),
+    fiabilidad = median(RMSE)
+  ) |> filter(ensayos > 100) |>
+  arrange(desc(mediana_Z))
+
+top10_drugs <- tail(ranking_fármacos$DRUG_NAME, 10)
+
+#selecciono el top 10 de drogas por Z_SCORE
+gdsc_10drugs <- gdsc_top10 |> filter(DRUG_NAME %in% top10_drugs)
+
+#Hago tabla para que se vean bien
+tabla_10drugs <- gdsc_10drugs |> 
+  group_by(DRUG_NAME) |> 
+  summarise(
+    Nº_ensayos = n(),
+    Mediana_Z_Score = median(Z_SCORE)
+  )
+
+
+knitr::kable(
+  tabla_10drugs,
+  digits = 3,
+  col.names = c("Fármaco", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "Top 10 fármacos más efectivos según su mediana de Z_SCORE."
+)
+
+```
+
+Posteriormente, para medir la eficacia independiente de dosis se usaron valores de área bajo la curva dosis-respuesta ajustada (`AUC`). La mediana de estos valores agrupada por el nombre del fármaco frente a cada tumor, nos permite comparar como de eficacies son frente a los distintos grupos tumorales y ver si hay diferencias en los tratamientos.
+
+```{r panelizado farmacos, echo=FALSE}
+
+#Ahora comparo con AUC la eficacia de estos farmacos frente a los tumores
+# Boxplot panelado por fármaco
+#reorder para ordenar TCGA_DESC por la mediana (FUN=median) de AUC.
+ggplot(gdsc_10drugs, aes(x = reorder(TCGA_DESC, AUC, FUN = median), y = AUC, fill = TCGA_DESC)) +
+  geom_boxplot(outlier.size = 0.8, alpha = 0.85, show.legend = FALSE) +
+  # Línea de referencia (AUC= 0.7) para distinguir eficacia alta
+  geom_hline(yintercept = 0.7, linetype = "dashed", color = "red", linewidth = 0.5) +
+  # girar ejes para leer bien los nombres
+  coord_flip() +
+  # panel 2x5
+  facet_wrap(~ DRUG_NAME, scales = "free_y", ncol = 5) +
+  labs(
+    title = "Eficacia (AUC) de los Top 10 Fármacos en Tumores Resistentes",
+    x = "Tipo de Tumor (TCGA)",
+    y = "AUC (Área Bajo la Curva)"
+  ) +
+  theme_bw() +
+  theme(
+    strip.background = element_rect(fill = "navy"),
+    strip.text = element_text(color = "white", face = "bold", size = 9),
+    axis.text.y = element_text(size = 8),
+    axis.text.x = element_text(size = 8),
+    panel.grid.minor = element_blank()
+  )
+
+
+```
+
+
+## Relación entre las rutas biológicas más eficaces y los fármacos más eficaces.
+
+En primer lugar, realizamos un filtrado sobre el subconjunto `gdsc_top10` seleccionando las variables de interés (`DRUG_NAME`, `PATHWAY_NAME`, `Z_SCORE` y `AUC`) y descartando tanto los registros con valores perdidos como aquellas categorías sin definición funcional específica (`Other`, `Other, kinases` y `Unclassified`). A partir de estos datos limpios, calculamos la mediana del `Z_SCORE` por ruta biológica para ordenarlas de mayor a menor eficacia relativa.
+
+```{r filtrar_y_ranking_h3, echo=TRUE, message=FALSE, warning=FALSE}
+# Partimos de los datos filtrados seleccionando las variables de interés
+# y eliminando valores nulos o rutas sin clasificar
+datos_h3 <- gdsc_top10 |> 
+  select(DRUG_NAME, PATHWAY_NAME, Z_SCORE, AUC) |> 
+  filter(!is.na(PATHWAY_NAME), !is.na(Z_SCORE), !is.na(AUC)) |>
+  filter(!PATHWAY_NAME %in% c("Other", "Other, kinases", "Unclassified"))
+
+# Agrupamos por ruta y calculamos la mediana del Z-Score (menor valor = más eficacia)
+resumen_h3 <- datos_h3 |>
+  group_by(PATHWAY_NAME) |>
+  summarise(
+    Ensayos = n(),
+    Mediana_Z = round(median(Z_SCORE), 4)
+  ) |>
+  arrange(Mediana_Z)
+
+# Guardamos los nombres de las 10 rutas más eficaces para el cruce posterior
+top10_rutas <- head(resumen_h3$PATHWAY_NAME, 10)
+
+# Tabla descriptiva con las 10 rutas más eficaces
+knitr::kable(
+  head(resumen_h3, 10),
+  col.names = c("Ruta biológica (PATHWAY_NAME)", "Nº de ensayos", "Mediana Z-Score"),
+  caption = "Top 10 rutas biológicas más eficaces según su mediana de Z-SCORE."
+)
+```
+
+Tras ello, para evaluar la eficacia independiente de dosis entre estas diez rutas principales, empleamos los valores del área bajo la curva dosis-respuesta (`AUC`). Dado que las distribuciones farmacológicas no siguen una normalidad estricta, aplicamos el test no paramétrico de **Kruskal-Wallis** con el objetivo de comprobar si existen diferencias estadísticamente significativas en la respuesta citotóxica según la vía de señalización diana.
+
+```{r Test_Kruskal_Wallis, echo=TRUE, message=FALSE, warning=FALSE}
+
+# Filtramos el dataset para quedarnos únicamente con las 10 mejores rutas
+datos_h3_top10 <- datos_h3 |>
+  filter(PATHWAY_NAME %in% top10_rutas)
+
+# Aplicamos el test no paramétrico de Kruskal-Wallis sobre el AUC
+kw <- kruskal.test(AUC ~ PATHWAY_NAME, data = datos_h3_top10)
+
+tabla_kw <- data.frame(
+  Test = "Kruskal-Wallis",
+  Estadistico = round(kw$statistic, 2),
+  p_valor = format.pval(kw$p.value, eps = 0.001)
+)
+
+knitr::kable(
+  tabla_kw, 
+  row.names = FALSE, 
+  caption = "Contraste de Kruskal-Wallis del AUC entre las 10 rutas más eficaces."
+)
+
+```
+
+Al aplicar el test de Kruskal-Wallis se obtiene un estadístico $\chi^2$ de `r tabla_kw$Estadistico` que es muy inferior al p-valor `r tabla_kw$p_valor`, por lo que rechazamos la igualdad entre grupos. Esto confirma que existen diferencias estadísticamente significativas en la eficacia (`AUC`) entre las diez rutas biológicas seleccionadas, demostrando que la vía diana condiciona la respuesta al tratamiento.
+
+Finalmente, cruzamos el ranking de las diez rutas más eficaces con los diez fármacos más efectivos obtenidos previamente (`gdsc_10drugs`). De este modo, verificamos de forma directa qué vía de señalización tiene asignada cada compuesto en el conjunto de datos y comprobamos si dicha diana coincide con el grupo de rutas de mayor eficacia global.
+
+```{r RepresentaciónGráfica, echo=TRUE, message=FALSE, warning=FALSE}
+
+# Extraemos la ruta asignada a cada uno de los 10 fármacos más eficaces (gdsc_10drugs)
+# y comprobamos si pertenece a nuestra lista top10_rutas
+cruce_h3 <- gdsc_10drugs |>
+  group_by(DRUG_NAME, PATHWAY_NAME) |>
+  summarise(
+    Mediana_Z_Farmaco = round(median(Z_SCORE), 4),
+    .groups = "drop"
+  ) |>
+  mutate(
+    En_Top10_Rutas = ifelse(PATHWAY_NAME %in% top10_rutas, "Sí", "No")
+  ) |>
+  arrange(Mediana_Z_Farmaco)
+
+# Tabla de comparación directa fármaco - ruta.
+knitr::kable(
+  cruce_h3,
+  col.names = c("Fármaco (gdsc_10drugs)", "Ruta asignada", "Mediana Z-Score", "¿Aparece en las 10 Rutas más Eficaces?"),
+  caption = "Comprobación de coincidencia entre las rutas de los 10 mejores fármacos y las 10 rutas más eficaces."
+)
+
+```
+
+```{r grafico_h3, echo=FALSE, message=FALSE, warning=FALSE, fig.cap="Distribución de los 10 fármacos más eficaces según su mediana de Z-Score, indicando la ruta biológica asignada a cada compuesto y su pertenencia al Top 10 de rutas más eficaces (en azul)."}
+
+ggplot(cruce_h3, aes(x = reorder(DRUG_NAME, -Mediana_Z_Farmaco), y = Mediana_Z_Farmaco, fill = En_Top10_Rutas)) +
+  geom_col(alpha = 0.85) +
+  geom_text(
+    aes(
+      label = PATHWAY_NAME,
+      hjust = ifelse(Mediana_Z_Farmaco < 0, -0.05, -0.05),
+      y = ifelse(Mediana_Z_Farmaco < 0, 0, Mediana_Z_Farmaco)
+    ),
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("Sí" = "#2b5c8f", "No" = "grey65")) +
+  coord_flip() +
+  expand_limits(y = max(cruce_h3$Mediana_Z_Farmaco) * 1.85) +
+  labs(
+    title = "Top 10 Fármacos y coincidencia con las Top 10 Rutas",
+    x = "Fármaco",
+    y = "Mediana Z-Score",
+    fill = "¿Pertenece a las Top 10 rutas más eficaces?"
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+
+```
 
 
 # **Conclusión**
 
 
 # **Referencias bibliográficas e Información de la Sesión**
+
+
+
+
+
+
+
+
