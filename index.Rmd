@@ -30,7 +30,7 @@ library(readr)
 library(readxl)
 
 gdsc <- read.csv("data/GDSC2-dataset.csv")
-celulas <- read_excel("data/Cell_Lines_Details.xlsx")
+células <- read_excel("data/Cell_Lines_Details.xlsx")
 ```
 
 
@@ -67,4 +67,4 @@ A diferencia de otros estudios centrados en un único compuesto, este dataset cr
 # **Conclusión**
 
 
-# **Referencias bibliograficas e Informacion de la Sesión**
+# **Referencias bibliográficas e Información de la Sesión**
