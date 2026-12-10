@@ -125,7 +125,6 @@ Para comprender estas diferencias y acelerar el descubrimiento de nuevas estrate
 
 A diferencia de los ensayos tradicionales centrados en un único compuesto, este repositorio permite evaluar a gran escala el comportamiento de cientos de líneas celulares humanas frente a un amplio panel de fármacos antitumorales. De este modo, es posible identificar qué tipos de cáncer resultan intrínsecamente más [resistentes]{style="color:green;"} o más [sensibles]{style="color:red;"} a la terapia, así como qué compuestos y mecanismos moleculares logran frenar el crecimiento de los tumores más refractarios. 
 
-
 ---
 
 # **Descripción de los datos y variables**
@@ -312,10 +311,10 @@ Dado que las métricas de respuesta farmacológica (`Z_SCORE` y `AUC`) suelen pr
 
 **Hipótesis 2: Eficacia farmacológica global (`AUC`) según la vía de señalización diana (`PATHWAY_NAME`).**
 
-- **Hipótesis nula ($H_0$):** La distribución (mediana) del área bajo la curva (`AUC`) no representa diferencias estadísticamente significativas entre las distintas vías biológicas (`PATHWAY_NAME`) sobre las que actúan los fármacos evaluados. Es decir, la ruta molecular atacada no determina la eficacia global del tratamiento frente al conjunto de líneas tumorales.
-- **Hipótesis alternativa ($H_1$):** Al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `AUC` significativamente diferente al resto, lo que demuestra que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
----
+* **Hipótesis nula ($H_0$):** La distribución (mediana) del área bajo la curva (`AUC`) no representa diferencias estadísticamente significativas entre las distintas vías biológicas (`PATHWAY_NAME`) sobre las que actúan los fármacos evaluados. Es decir, la ruta molecular atacada no determina la eficacia global del tratamiento frente al conjunto de líneas tumorales.
+* **Hipótesis alternativa ($H_1$):** Al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `AUC` significativamente diferente al resto, lo que demuestra que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
 
+---
 
 # **Resultados**
 ## **Fármacos más eficaces frente a los tumores más resistentes**
@@ -554,11 +553,17 @@ ggplot(cruce_h3, aes(x = reorder(DRUG_NAME, -Mediana_Z_Farmaco), y = Mediana_Z_F
 
 ```
 
+---
+
 # **Conclusión**
+
+---
 
 # **Declaración de uso de Inteligencia Artificial**
 
 Durante la elaboración de este proyecto se ha utilizado Inteligencia Artificial generativa (modelos de lenguaje) exclusivamente como herramienta de apoyo técnico y editorial: concretamente, para la depuración de errores de sintaxis en R, el ajuste estético de gráficos (`ggplot2`), la configuración de estilos HTML/CSS. Todo el diseño experimental, la selección de variables, la elección de los contrastes estadísticos no paramétricos y la interpretación biológica de los resultados han sido planteados, ejecutados y verificados íntegramente por los integrantes del grupo.
+
+---
 
 # **Referencias bibliográficas e Información de la Sesión**
 
