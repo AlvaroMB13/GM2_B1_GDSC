@@ -32,7 +32,8 @@ library(readr)
 library(readxl)
 library(ggplot2)
 library(dplyr)
-
+library(rstatix)
+library(purrr)
 
 gdsc <- read.csv("data/GDSC2-dataset.csv")
 células <- read_excel("data/Cell_Lines_Details.xlsx")
@@ -88,7 +89,6 @@ Antes de contrastar la eficacia de los tratamientos, se realizó un cribado sobr
 
 ```{r selección-top10-resistentes, echo=TRUE, message=FALSE, warning=FALSE}
 # 1. Ordenar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
-# 1. Ordendar de mayor a menor mediana de Z_SCORE (mayor Z_SCORE = más resistente)
 ranking_resistencia <- gdsc |>
   group_by(TCGA_DESC) |>
   summarise(
@@ -193,14 +193,72 @@ knitr::kable(
 
 ```
 
-Posteriormente, para medir la eficacia independiente de dosis se usaron valores de área bajo la curva dosis-respuesta ajustada (`AUC`). La mediana de estos valores agrupada por el nombre del fármaco frente a cada tumor, nos permite comparar como de eficacies son frente a los distintos grupos tumorales y ver si hay diferencias en los tratamientos.
+Posteriormente, para medir la eficacia independiente de dosis se usaron valores de área bajo la curva dosis-respuesta ajustada (`AUC`). La mediana de estos valores agrupada por el nombre del fármaco frente a cada tipo de tumor, nos permite comparar como de eficaces son frente a los distintos tumores y ver si hay diferencias en los tratamientos. 
 
-```{r panelizado farmacos, echo=FALSE}
+```{r Análisis fármaco vs tumores, echo=FALSE}
+
+# Prueba de Shapiro-Wilk para cada grupo (10 fármacos x 10 tumores = 100 comprobaciones)
+test_normalidad <- gdsc_10drugs %>%
+  group_by(DRUG_NAME, TCGA_DESC) %>%
+  shapiro_test(AUC) %>%
+  mutate(es_normal = p > 0.05)
+
+# Resumen por fármaco: ¿Cuántos de los 10 tumores cumplen normalidad en cada fármaco?
+resumen_normalidad <- test_normalidad %>%
+  group_by(DRUG_NAME) %>%
+  summarise(
+    tumores_normales = sum(es_normal),
+    tumores_no_normales = sum(!es_normal),
+    usar_parametrico = all(es_normal))
+
+
+# Prueba de Kruskal-Wallis para cada fármaco (comparando los 10 tumores)
+resultados_kruskal <- gdsc_10drugs %>%
+  group_by(DRUG_NAME) %>%
+  kruskal_test(AUC ~ TCGA_DESC) %>%
+# Ajustar el p-valor por hacer 10 pruebas simultáneas (método Benjamini-Hochberg / FDR)
+  adjust_pvalue(method = "BH") %>%
+  add_significance("p.adj")
+
+
+# Filtrar solo los fármacos donde hubo diferencias globales significativas
+farmacos_sig <- resultados_kruskal %>%
+  filter(p.adj < 0.05) %>%
+  pull(DRUG_NAME)
+
+# Test post-hoc de Dunn (pares de tumores dentro de cada fármaco significativo)
+posthoc_dunn <- gdsc_10drugs %>%
+  filter(DRUG_NAME %in% farmacos_sig) %>%
+  group_by(DRUG_NAME) %>%
+  dunn_test(AUC ~ TCGA_DESC, p.adjust.method = "BH")
+
+# Ver solo las comparaciones entre pares de tumores que son significativas
+comparaciones_significativas <- posthoc_dunn %>%
+  filter(p.adj < 0.05) %>%
+  arrange(DRUG_NAME, p.adj) 
+
+
+```
+
+```{r tabla normalidad}
+
+knitr::kable(
+  resumen_normalidad,
+  col.names = c("Fármaco", "Tumor normal", "Tumor no normal", "Análisis paramétrico"),
+  caption = "Top 10 rutas biológicas más eficaces según su mediana de Z-SCORE.", 
+  align = "c"
+)
+
+```
+
+
+```{r Panelizado fármacos, echo=FALSE}
 
 #Ahora comparo con AUC la eficacia de estos farmacos frente a los tumores
 # Boxplot panelado por fármaco
 #reorder para ordenar TCGA_DESC por la mediana (FUN=median) de AUC.
-ggplot(gdsc_10drugs, aes(x = reorder(TCGA_DESC, AUC, FUN = median), y = AUC, fill = TCGA_DESC)) +
+gdsc_10drugs |> 
+  ggplot(aes(x = reorder(TCGA_DESC, AUC, FUN = median), y = AUC, fill = TCGA_DESC)) +
   geom_boxplot(outlier.size = 0.8, alpha = 0.85, show.legend = FALSE) +
   # Línea de referencia (AUC= 0.7) para distinguir eficacia alta
   geom_hline(yintercept = 0.7, linetype = "dashed", color = "red", linewidth = 0.5) +
@@ -208,19 +266,16 @@ ggplot(gdsc_10drugs, aes(x = reorder(TCGA_DESC, AUC, FUN = median), y = AUC, fil
   coord_flip() +
   # panel 2x5
   facet_wrap(~ DRUG_NAME, scales = "free_y", ncol = 5) +
-  labs(
-    title = "Eficacia (AUC) de los Top 10 Fármacos en Tumores Resistentes",
+  labs(title = "Eficacia (AUC) de los Top 10 Fármacos en Tumores Resistentes",
     x = "Tipo de Tumor (TCGA)",
-    y = "AUC (Área Bajo la Curva)"
-  ) +
+    y = "AUC (Área Bajo la Curva)") +
   theme_bw() +
-  theme(
-    strip.background = element_rect(fill = "navy"),
+  theme(strip.background = element_rect(fill = "navy"),
     strip.text = element_text(color = "white", face = "bold", size = 9),
     axis.text.y = element_text(size = 8),
     axis.text.x = element_text(size = 8),
     panel.grid.minor = element_blank()
-  )
+    )
 
 
 ```
