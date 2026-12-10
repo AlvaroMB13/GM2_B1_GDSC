@@ -11,15 +11,84 @@ output:
   github_document:
     toc: TRUE
     number_sections: TRUE
-  bibliography: libraries.bib
-  link-citations: TRUE
+bibliography: libraries.bib
+link-citations: TRUE
 ---
 
 <style type="text/css">
-  body, h1, h2, h3, h4, h5, h6, p, li, table, .tocify {
-    font-family: "Times New Roman", Times, serif !important;
-  }
+/* Fondo verde unificado en toda la página, banner del título e índice */
+html, body, .main-container, .banner-portada, .tocify, .list-group-item {
+  background-color: #e0efe6 !important;
+}
+
+body, h1, h2, h3, h4, h5, h6, p, li, table, .tocify {
+  font-family: "Times New Roman", Times, serif !important;
+}
+
+/* Borde y contraste legible para la sección activa del índice lateral */
+.tocify {
+  border: 1px solid #b5d1c0 !important;
+}
+
+.tocify .list-group-item.active,
+.tocify .list-group-item.active:hover,
+.tocify .list-group-item.active:focus {
+  background-color: #2d6a4f !important;
+  color: #ffffff !important;
+  border-color: #2d6a4f !important;
+}
+
+/* Oculta el bloque de título por defecto de R Markdown */
+#header {
+  display: none;
+}
+
+/* Banner superior con los dos logos y el bloque central */
+.banner-portada {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 10px;
+  margin-top: 15px;
+  margin-bottom: 25px;
+}
+
+.banner-portada img {
+  height: 120px;
+  width: auto;
+  object-fit: contain;
+}
+
+.banner-centro {
+  flex: 1;
+  text-align: center;
+  padding: 0 25px;
+}
+
+.banner-titulo {
+  font-size: 32px;
+  font-weight: bold;
+  color: #000000;
+  text-transform: uppercase;
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+
+.banner-autores {
+  font-size: 17px;
+  color: #222222;
+  line-height: 1.4;
+}
 </style>
+
+<div class="banner-portada">
+<img src="Imagenes/Logo_UCO.png" alt="Logo Universidad de Córdoba">
+<div class="banner-centro">
+<div class="banner-titulo">Genómica de la sensibilidad a los fármacos en el cáncer</div>
+<div class="banner-autores"><strong>Autores:</strong> Ángela Junco Díaz, Álvaro Molina Bravo y Mario Otero García<br><strong>Fecha:</strong> 26-11-2026</div>
+</div>
+<img src="Imagenes/Facultad_de_Ciencias.png" alt="Logo Facultad de Ciencias UCO">
+</div>
 
 
 
@@ -34,6 +103,13 @@ library(ggplot2)
 library(dplyr)
 library(rstatix)
 library(purrr)
+library(knitr)
+
+# Generación del archivo libraries.bib con todos los paquetes usados.
+knitr::write_bib(
+  c("base", "knitr", "readr", "readxl", "ggplot2", "dplyr", "rstatix", "purrr"),
+  file = "libraries.bib"
+)
 
 gdsc <- read.csv("data/GDSC2-dataset.csv")
 células <- read_excel("data/Cell_Lines_Details.xlsx")
@@ -41,23 +117,21 @@ células <- read_excel("data/Cell_Lines_Details.xlsx")
 
 
 # **Introducción**
-La heterogeneidad molecular entre distintos tipos de cáncer provoca que dos tumores puedan responder de forma diferente a un mismo fármaco. Para entender estas posibles diferencias, el proyecto **Genomics of Drug Sensitivity in Cancer (GDSC)**, desarrollado por el *Wellcome Sanger Institute* y el *Massachusetts General Hospital*, reúne una de las mayores bases de datos de farmacogenómica tumoral, disponible en [Kaggle](https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data).
+El cáncer engloba un conjunto complejo de enfermedades caracterizadas por la proliferación descontrolada y anormal de células que adquieren la capacidad de evadir los mecanismos fisiológicos de supresión del crecimiento y apoptosis, invadir tejidos adyacentes y diseminarse a otros órganos mediante metástasis. Este proceso está impulsado por la acumulación progresiva de mutaciones genéticas y alteraciones epigenéticas que desregulan rutas esenciales de señalización celular. A pesar de los avances diagnósticos y terapéuticos de las últimas décadas, el cáncer continúa siendo una de las principales causas de morbimortalidad a nivel mundial, lo que convierte la optimización de los tratamientos oncológicos en un reto prioritario para la biomedicina actual. 
 
-A diferencia de los ensayos tradicionales centrados en un único compuesto, este repositorio permite evaluar a gran escala el comportamiento de cientos de líneas celulares humanas frente a un amplio panel de fármacos antitumorales. De este modo, es posible identificar qué tipos de cáncer resultan intrínsecamente más [resistentes]{style="color:green;"} o más [sensibles]{style="color:red;"} a la terapia, así como qué compuestos y mecanismos moleculares logran frenar el crecimiento de los tumores más refractarios.
+Uno de los mayores obstáculos en la práctica clínica reside en la elevada heterogeneidad molecular tanto entre distintos tipos tumorales como entre pacientes con un mismo diagnóstico histológico. Esta variabilidad provoca que dos tumores puedan responder de forma muy diferente a un mismo fármaco y que las terapias convencionales estandarizadas fracasen en un porcentaje elevado de casos. La **resistencia farmacológica** —ya sea intrínseca desde el inicio del tratamiento o adquirida tras la exposición al compuesto— limita drásticamente la supervivencia de los pacientes y los expone a efectos adversos severos sin beneficio clínico. Ante esta problemática, la oncología moderna apuesta por la **medicina de precisión**, cuyo objetivo es identificar biomarcadores y dianas moleculares que permitan predecir qué terapia será más efectiva para cada perfil tumoral. 
 
-Para abordar este problema, este proyecto plantea una estrategia secuencial en cuatro etapas:
+Para comprender estas diferencias y acelerar el descubrimiento de nuevas estrategias terapéuticas, el proyecto **Genomics of Drug Sensitivity in Cancer (GDSC)** —desarrollado conjuntamente por el *Wellcome Sanger Institute* y el *Massachusetts General Hospital*— reúne una de las mayores bases de datos públicas de farmacogenómica tumoral, disponible en [Kaggle](https://www.kaggle.com/datasets/samiraalipour/genomics-of-drug-sensitivity-in-cancer-gdsc/data). 
 
-1. **Cribado de resistencia tumoral:** Identificar los diez tipos de cáncer más [resistentes]{style="color:green;"} del panel global mediante una métrica estandarizada de sensibilidad.
-2. **Selección de fármacos eficaces:** Determinar qué diez compuestos presentan mayor capacidad inhibitoria sobre ese subconjunto de tumores resistentes y analizar cómo varía su respuesta en cada tipo tumoral.
-3. **Concordancia funcional por rutas:** Contrastar los fármacos más efectivos con las diez rutas de señalización celular más eficaces para evaluar su coherencia biológica.
-4. **Modelización predictiva:** Ajustar un modelo lineal generalizado (`glm`) con los fármacos más activos para cuantificar cómo varía la eficacia terapéutica.
+A diferencia de los ensayos tradicionales centrados en un único compuesto, este repositorio permite evaluar a gran escala el comportamiento de cientos de líneas celulares humanas frente a un amplio panel de fármacos antitumorales. De este modo, es posible identificar qué tipos de cáncer resultan intrínsecamente más [resistentes]{style="color:green;"} o más [sensibles]{style="color:red;"} a la terapia, así como qué compuestos y mecanismos moleculares logran frenar el crecimiento de los tumores más refractarios. 
+
 
 ---
 
-# Descripción de los datos y variables
+# **Descripción de los datos y variables**
 
 ## Estructura y dimensiones del dataset
-El análisis se realiza a partir del archivo `GDSC-dataset.csv` (cargado en R bajo el objeto`gdsc`), que recoge los resultados experimentales de los ensayos de viabilidad celular del cribado GDSC2. Cada fila representa un ensayo individual entre una línea celular caracterizada y un compuesto químico a distintas concentraciones.
+El análisis se realiza a partir del archivo `GDSC-dataset.csv` (cargado en R bajo el objeto `gdsc`), que recoge los resultados experimentales de los ensayos de viabilidad celular del cribado GDSC2. Cada fila representa un ensayo individual entre una línea celular caracterizada y un compuesto químico a distintas concentraciones.
 
 En concreto, el conjunto de datos cuenta con **`r nrow(gdsc)` observaciones (ensayos)** y **`r ncol(gdsc)` variables**, integrando información de cerca de 300 fármacos antitumorales evaluados sobre alrededor de 1.000 líneas celulares humanas procedentes de múltiples tejidos tumorales. Aunque la tabla original incluye distintas métricas derivadas de las curvas dosis-respuesta (como `LN_IC50`), en este trabajo se seleccionan exclusivamente las cinco variables necesarias para cumplir los objetivos planteados.
 
@@ -75,13 +149,50 @@ En concreto, el conjunto de datos cuenta con **`r nrow(gdsc)` observaciones (ens
 
 * **Variable `AUC` (área bajo la curva dosis-respuesta):** La variable `AUC` (*Area Under the Curve*) cuantifica de forma continua, en un rango comprendido entre 0 y 1, la viabilidad celular integrada a lo largo de todo el intervalo de concentraciones ensayadas. Valores bajos de `AUC` reflejan una mayor eficacia farmacológica (mayor inhibición celular a dosis bajas).
 
+```{r esquema-auc, echo=FALSE, out.width="75%", fig.align="center", fig.cap="Representación esquemática de una curva dosis-respuesta y cálculo del Área Bajo la Curva (AUC) frente a la IC50."}
+knitr::include_graphics("Imagenes/AUC_Imagen.jpeg")
+```
+
+---
+
+# **Objetivos**
+
+Con el propósito de identificar alternativas terapéuticas eficaces frente a los cánceres con peor pronóstico farmacológico, el presente estudio se estructura en tres objetivos específicos secuenciales:
+
+1. **Identificar los tumores más refractarios:** Seleccionar los diez tipos de cáncer intrínsecamente más [resistentes]{style="color:green;"} del panel global mediante una métrica estandarizada de sensibilidad (`Z_SCORE`).
+2. **Evaluar fármacos activos frente a tumores resistentes:** Determinar los diez compuestos con mayor potencia inhibitoria sobre dicho subconjunto tumoral y analizar si su eficacia (`AUC`) varía significativamente en función del tejido de origen (`TCGA_DESC`).
+3. **Analizar la concordancia funcional por rutas de señalización:** Contrastar los diez fármacos más activos con las diez vías biológicas más eficaces (`PATHWAY_NAME`) para comprobar si su actividad responde a un mecanismo de ruta compartido o a la acción específica de compuestos individuales.
+
 ---
 
 # **Materiales y Métodos**
-## Paquetes.
+## Entorno computacional y paquetes.
 
-Aqui hay q mencionar los paquetes usado
+Todo el procesamiento de datos, los análisis estadísticos y la generación de este proyecto se han llevado a cabo en el entorno de programación **R** mediante **RStudio**, utilizando **R Markdown** para integrar de forma dinámica el código, los resultados y su interpretación.
 
+Para ejecutar las distintas etapas de trabajo se han empleado los siguientes paquetes:
+
+- **`dplyr`:** Utilizado para la limpieza, filtrado, transformación y resumen de los conjuntos de datos mediante funciones como `filter()`, `group_by()`, `summarise()`, `mutate()`, `select()`, `arrange()` y `pull()`.
+- **`rstatix`:** Empleado para la ejecución sistemática de contrastes estadísticos sobre los distintos grupos tumorales y farmacológicos, incluyendo la evaluación de normalidad mediante Shapiro-Wilk (`shapiro_test()`), los contrastes no paramétricos de Kruskal-Wallis (`kruskal_test()`), la corrección de $p$-valores por comparaciones múltiples mediante Benjamini-Hochberg (`adjust_pvalue()`) y las pruebas *post-hoc* de Dunn (`dunn_test()`).
+- **`ggplot2`:** Empleado para la representación gráfica de los resultados, incluyendo los diagramas de cajas panelados (*boxplots*) de eficacia farmacológica (`AUC`) y los gráficos de barras comparativos entre fármacos y rutas de señalización.
+- **`knitr`:** Utilizado para gestionar las opciones de compilación de los bloques de código (`opts_chunk$set()`) y dar formato estructurado a las tablas del documento mediante la función `kable()`.
+- **`readr` y `readxl`:** Cargados en la etapa inicial para la importación de los ficheros originales en formato tabular (`.csv` y `.xlsx`, complementando a `read.csv()` de R base).
+- **`purrr`:** Cargado dentro del ecosistema *tidyverse* como soporte de programación funcional para la iteración y manipulación de estructuras de datos.
+- **`stats` y `base` (R base):** Empleados para el cálculo de medidas de tendencia central robustas (`median()`), la aplicación del contraste global de Kruskal-Wallis entre rutas (`kruskal.test()`), el formateo de $p$-valores (`format.pval()`) y el filtrado de categorías (`setdiff()`).
+
+Para garantizar la reproducibilidad del análisis y la correcta ejecución de las rutas relativas en GitHub, el proyecto se organiza siguiendo esta estructura de directorios:
+
+```
+GM2_B1_GDSC/
+├── data/
+│   └── GDSC2-dataset.csv
+├── Imagenes/
+│   ├── Logo_UCO.png
+│   └── Facultad_de_Ciencias.png
+│   └── AUC_Imagen.jpeg
+├── libraries.bib
+└── GM2_B1_GDSC.Rmd
+```
 
 ## Selección previa: identificación de los tumores más resistentes.
 
@@ -134,21 +245,75 @@ knitr::kable(
 )
 
 ```
-A partir de este filtrado, el subconjuto (`gdsc_top10`) queda restringido a los siguientes diez tumores.
+
+Para dimensionar el peso de este subconjunto dentro del cribado completo, la siguiente figura muestra la proporción de ensayos que abarcan los diez tipos tumorales seleccionados frente al resto del panel GDSC2.
+
+```{r grafico-proporcion-dataset, echo=FALSE, message=FALSE, warning=FALSE, fig.height=4.5, fig.width=8, fig.cap="Proporción de ensayos incluidos en el subconjunto de los 10 tumores más resistentes (en color) respecto al total del dataset GDSC2 (en gris)."}
+# Preparar los datos agrupando el resto de tumores en una única categoría gris
+datos_quesito <- gdsc |>
+  mutate(
+    Categoria = ifelse(TCGA_DESC %in% top10_tumores, TCGA_DESC, "Resto del dataset")
+  ) |>
+  count(Categoria) |>
+  mutate(
+    Porcentaje = n / sum(n) * 100,
+    Categoria = factor(Categoria, levels = c(top10_tumores, "Resto del dataset"))
+  ) |>
+  arrange(Categoria) |>
+  mutate(
+    Etiqueta = factor(
+      paste0(Categoria, " (", round(Porcentaje, 1), "%)"),
+      levels = paste0(Categoria, " (", round(Porcentaje, 1), "%)")
+    )
+  )
+
+pct_total_top10 <- round(nrow(gdsc_top10) / nrow(gdsc) * 100, 1)
+
+# Paleta de 10 colores diferenciados + gris neutro para el resto del panel
+colores_quesito <- c(hcl.colors(10, palette = "Set 2"), "grey75")
+names(colores_quesito) <- levels(datos_quesito$Etiqueta)
+
+ggplot(datos_quesito, aes(x = 2, y = Porcentaje, fill = Etiqueta)) +
+  geom_col(color = "#e0efe6", linewidth = 0.5) +
+  coord_polar(theta = "y", start = 0) +
+  xlim(0.5, 2.5) +
+  scale_fill_manual(values = colores_quesito) +
+  annotate(
+    "text", x = 0.5, y = 0,
+    label = paste0(pct_total_top10, "%\n(", nrow(gdsc_top10), " ensayos)"),
+    size = 4.3, fontface = "bold", family = "serif", color = "#1b4332"
+  ) +
+  labs(fill = "Tipo de tumor (TCGA)") +
+  theme_void(base_family = "serif") +
+  theme(
+    legend.position = "right",
+    legend.title = element_text(face = "bold", size = 10),
+    legend.text = element_text(size = 9),
+    plot.background = element_rect(fill = "transparent", color = NA),
+    panel.background = element_rect(fill = "transparent", color = NA)
+  )
+```
+
+A partir de este filtrado, el subconjunto (`gdsc_top10`) queda restringido a los siguientes diez tumores.
 
 
-# **Hipótesis y Modelizado**
-**Hipótesis 1: Sensibilidad farmacológica (`LN_IC50`) según el tipo tumoral (`TCGA_DESC`).**
+## Metodología estadística
 
-* Hipótesis nula ($H_0$): la distribución (mediana) de la sensibilidad farmacológica (`LN_IC50`) frente a los inhibidores de la ruta seleccionada es igual en todos los tipos tumorales evaluados. Es decir, el tipo de tejido tumoral no influye en la eficacia del tratamiento.
-* Hipótesis alternativa ($H_1$): al menos uno de los tipos tumorales presenta una mediana de `LN_IC50` significativamente diferente al resto, lo que indica una sensibilidad o resistencia diferencial según el origen del tumor.
+Dado que las métricas de respuesta farmacológica (`Z_SCORE` y `AUC`) suelen presentar distribuciones asimétricas y valores atípicos (*outliers*) derivados de la heterogeneidad biológica entre líneas celulares, se empleó la **mediana** como medida de tendencia central robusta para evitar el sesgo que introduciría la media aritmética. Asimismo, al tratarse de variables continuas acotadas que no cumplen los supuestos paramétricos de normalidad ni homocedasticidad, se aplicó el **test no paramétrico de Kruskal-Wallis** (`kruskal.test()`) para contrastar diferencias estadísticamente significativas entre múltiples grupos independientes (tipos tumorales, fármacos o rutas de señalización), estableciendo un nivel de significación de $\alpha = 0.05$ 
+
+---
+
+# **Hipótesis**
+**Hipótesis 1: Especificidad tisular de los fármacos más activos (`AUC` según `TCGA_DESC`).**
+
+- **Hipótesis nula ($H_0$):** Para cada uno de los diez fármacos más efectivos (`gdsc_10drugs`), la distribución (mediana) del área bajo la curva dosis-respuesta (`AUC`) es estadísticamente igual en los diez tipos tumorales refractarios (`TCGA_DESC`). Es decir, la potencia inhibitoria de estos compuestos es transversal y no depende del tejido de origen del tumor.
+- **Hipótesis alternativa ($H_1$):** Al menos uno de los tipos tumorales presenta una mediana de `AUC` significativamente distinta al resto frente a un mismo fármaco, lo que demuestra que incluso los compuestos más activos exhiben perfiles de [sensibilidad]{style="color:red;"} o [resistencia]{style="color:green;"} diferencial según el tipo de cáncer.
 
 
 **Hipótesis 2: Eficacia farmacológica global (`AUC`) según la vía de señalización diana (`PATHWAY_NAME`).**
 
-* Hipótesis nula ($H_0$):la distribución (mediana) del área bajo la curva (`AUC`) no representa diferencias estadísticamente significativas entre las distintas vias biológicas `PATHWAY_NAME`) sobre las que actúan los fármacos evaluados. Es decir, la ruta molecular atacada no determina la eficacia global del tratamiento frente al conjunto de líneas tumorales.
-* Hipótesis alternativa ($H_1$): al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `AUC`significativamente diferente al resto, lo que demuestra que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
-
+- **Hipótesis nula ($H_0$):** La distribución (mediana) del área bajo la curva (`AUC`) no representa diferencias estadísticamente significativas entre las distintas vías biológicas (`PATHWAY_NAME`) sobre las que actúan los fármacos evaluados. Es decir, la ruta molecular atacada no determina la eficacia global del tratamiento frente al conjunto de líneas tumorales.
+- **Hipótesis alternativa ($H_1$):** Al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `AUC` significativamente diferente al resto, lo que demuestra que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
 ---
 
 
@@ -172,17 +337,16 @@ ranking_fármacos <- gdsc_top10 |>
 
 top10_drugs <- tail(ranking_fármacos$DRUG_NAME, 10)
 
-#selecciono el top 10 de drogas por Z_SCORE
+# Selecciono el top 10 de drogas por Z_SCORE
 gdsc_10drugs <- gdsc_top10 |> filter(DRUG_NAME %in% top10_drugs)
 
-#Hago tabla para que se vean bien
+# Hago tabla para que se vean bien
 tabla_10drugs <- gdsc_10drugs |> 
   group_by(DRUG_NAME) |> 
   summarise(
     Nº_ensayos = n(),
     Mediana_Z_Score = median(Z_SCORE)
   )
-
 
 knitr::kable(
   tabla_10drugs,
@@ -211,15 +375,14 @@ resumen_normalidad <- test_normalidad %>%
     tumores_no_normales = sum(!es_normal),
     usar_parametrico = all(es_normal))
 
-
 # Prueba de Kruskal-Wallis para cada fármaco (comparando los 10 tumores)
 resultados_kruskal <- gdsc_10drugs %>%
   group_by(DRUG_NAME) %>%
   kruskal_test(AUC ~ TCGA_DESC) %>%
+
 # Ajustar el p-valor por hacer 10 pruebas simultáneas (método Benjamini-Hochberg / FDR)
   adjust_pvalue(method = "BH") %>%
   add_significance("p.adj")
-
 
 # Filtrar solo los fármacos donde hubo diferencias globales significativas
 farmacos_sig <- resultados_kruskal %>%
@@ -245,14 +408,14 @@ comparaciones_significativas <- posthoc_dunn %>%
 knitr::kable(
   resumen_normalidad,
   col.names = c("Fármaco", "Tumor normal", "Tumor no normal", "Análisis paramétrico"),
-  caption = "Top 10 rutas biológicas más eficaces según su mediana de Z-SCORE.", 
+  caption = "Resultados del test de normalidad de Shapiro-Wilk (AUC) por fármaco y tipo tumoral.", 
   align = "c"
 )
 
 ```
 
 
-```{r Panelizado fármacos, echo=FALSE}
+```{r Panelizado fármacos, echo=FALSE, fig.cap="Distribución del área bajo la curva (AUC) de los 10 fármacos más activos frente a los 10 tipos tumorales más resistentes. La línea discontinua roja marca el umbral de eficacia alta (AUC = 0.7)."}
 
 #Ahora comparo con AUC la eficacia de estos farmacos frente a los tumores
 # Boxplot panelado por fármaco
@@ -281,14 +444,12 @@ gdsc_10drugs |>
 ```
 
 
-
 ## Relación entre las rutas biológicas más eficaces y los fármacos más eficaces.
 
 En primer lugar, realizamos un filtrado sobre el subconjunto `gdsc_top10` seleccionando las variables de interés (`DRUG_NAME`, `PATHWAY_NAME`, `Z_SCORE` y `AUC`) y descartando tanto los registros con valores perdidos como aquellas categorías sin definición funcional específica (`Other`, `Other, kinases` y `Unclassified`). A partir de estos datos limpios, calculamos la mediana del `Z_SCORE` por ruta biológica para ordenarlas de mayor a menor eficacia relativa.
 
 ```{r filtrar_y_ranking_h3, echo=TRUE, message=FALSE, warning=FALSE}
-# Partimos de los datos filtrados seleccionando las variables de interés
-# y eliminando valores nulos o rutas sin clasificar
+# Partimos de los datos filtrados seleccionando las variables de interés y eliminando valores nulos o rutas sin clasificar
 datos_h3 <- gdsc_top10 |> 
   select(DRUG_NAME, PATHWAY_NAME, Z_SCORE, AUC) |> 
   filter(!is.na(PATHWAY_NAME), !is.na(Z_SCORE), !is.na(AUC)) |>
@@ -393,18 +554,21 @@ ggplot(cruce_h3, aes(x = reorder(DRUG_NAME, -Mediana_Z_Farmaco), y = Mediana_Z_F
 
 ```
 
-
-
-
-
 # **Conclusión**
 
+# **Declaración de uso de Inteligencia Artificial**
+
+Durante la elaboración de este proyecto se ha utilizado Inteligencia Artificial generativa (modelos de lenguaje) exclusivamente como herramienta de apoyo técnico y editorial: concretamente, para la depuración de errores de sintaxis en R, el ajuste estético de gráficos (`ggplot2`), la configuración de estilos HTML/CSS. Todo el diseño experimental, la selección de variables, la elección de los contrastes estadísticos no paramétricos y la interpretación biológica de los resultados han sido planteados, ejecutados y verificados íntegramente por los integrantes del grupo.
 
 # **Referencias bibliográficas e Información de la Sesión**
 
+Para el desarrollo computacional, estadístico y gráfico de este estudio se ha empleado el entorno **R** [@R-base] junto con los paquetes `knitr` [@R-knitr], `readr` [@R-readr], `readxl` [@R-readxl], `dplyr` [@R-dplyr], `purrr` [@R-purrr], `rstatix` [@R-rstatix] y `ggplot2` [@R-ggplot2].
 
+<div id="refs"></div>
 
-
+```{r session-info, echo=FALSE}
+sessionInfo()
+```
 
 
 
