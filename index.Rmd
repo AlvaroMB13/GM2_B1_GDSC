@@ -25,6 +25,31 @@ body, h1, h2, h3, h4, h5, h6, p, li, table, .tocify {
   font-family: "Times New Roman", Times, serif !important;
 }
 
+/* Justificar párrafos y listas del cuerpo del informe (desde Introducción en adelante) */
+.toc-content p, .toc-content li {
+  text-align: justify;
+}
+
+/* Centrar todas las figuras, imágenes y sus pies de figura */
+.toc-content .figure,
+.toc-content img:not(.banner-portada img) {
+  display: block;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  text-align: center !important;
+}
+
+.toc-content p.caption,
+.toc-content caption {
+  text-align: center !important;
+}
+
+/* Centrar todas las tablas */
+.toc-content table {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
 /* Botón fijo en la esquina superior izquierda para mostrar/ocultar el índice */
 #btn-toggle-toc {
   position: fixed;
@@ -141,7 +166,7 @@ function toggleTOC() {
 
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.align = "center")
 ```
 
 ```{r cargar datasets, echo=FALSE}
@@ -365,7 +390,7 @@ Dado que las métricas de respuesta farmacológica (`Z_SCORE` y `AUC`) suelen pr
 ---
 
 # **Resultados**
-## **Fármacos más eficaces frente a los tumores más resistentes**
+## Fármacos más eficaces frente a los tumores más resistentes
 
 Primero hicimos un filtrado de los datos de `gdsc_top10` en base a la mediana del `Z_SCORE` que nos permite comparar de una forma normalizada la acción biocida sobre los tumores. 
 
