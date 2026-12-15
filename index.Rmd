@@ -15,7 +15,6 @@ bibliography: libraries.bib
 link-citations: TRUE
 ---
 
-```{=html}
 <style type="text/css">
 /* Fondo amarillo vainilla suave en toda la página, banner del título e índice */
 html, body, .main-container, .banner-portada, .tocify, .list-group-item {
@@ -26,9 +25,37 @@ body, h1, h2, h3, h4, h5, h6, p, li, table, .tocify {
   font-family: "Times New Roman", Times, serif !important;
 }
 
-/* Justificar párrafos y listas del cuerpo del informe (desde Introducción en adelante) */
-.toc-content p, .toc-content li {
+/* Barra de progreso de lectura fija arriba del todo */
+#barra-progreso-contenedor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background-color: rgba(27, 54, 93, 0.15);
+  z-index: 10000;
+}
+
+#barra-progreso {
+  height: 100%;
+  width: 0%;
+  background-color: #1b365d;
+  transition: width 0.1s ease-out;
+}
+
+/* Justificar párrafos y listas del cuerpo del informe (excluyendo el banner superior) */
+.toc-content p:not(.banner-portada p), .toc-content li {
   text-align: justify;
+}
+
+/* Mantener centrado todo el texto dentro del banner superior */
+.banner-centro,
+.banner-centro p,
+.banner-titulo,
+.banner-titulo p,
+.banner-autores,
+.banner-autores p {
+  text-align: center !important;
 }
 
 /* Centrar todas las figuras, imágenes y sus pies de figura */
@@ -139,15 +166,13 @@ body.toc-oculto .toc-content {
   line-height: 1.4;
 }
 </style>
-```
 
-<button id="btn-toggle-toc" onclick="toggleTOC()">
+<div id="barra-progreso-contenedor">
+  <div id="barra-progreso"></div>
+</div>
 
-✕ Ocultar índice
+<button id="btn-toggle-toc" onclick="toggleTOC()">✕ Ocultar índice</button>
 
-</button>
-
-```{=html}
 <script>
 function toggleTOC() {
   document.body.classList.toggle("toc-oculto");
@@ -159,24 +184,26 @@ function toggleTOC() {
   }
   btn.textContent = oculto ? "☰ Mostrar índice" : "✕ Ocultar índice";
 }
+
+window.addEventListener("scroll", function() {
+  var scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+  var scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  var porcentaje = (scrollHeight > 0) ? (scrollTop / scrollHeight) * 100 : 0;
+  var barra = document.getElementById("barra-progreso");
+  if (barra) {
+    barra.style.width = porcentaje + "%";
+  }
+});
 </script>
-```
 
-:::::: banner-portada
-<img src="Imagenes/Logo_UCO.png" alt="Logo Universidad de Córdoba"/>
-
-::::: banner-centro
-::: banner-titulo
-Genómica de la sensibilidad a los fármacos en el cáncer
-:::
-
-::: banner-autores
-<strong>Autores:</strong> Ángela Junco Díaz, Álvaro Molina Bravo y Mario Otero García<br><strong>Fecha:</strong> 26-11-2026
-:::
-:::::
-
-<img src="Imagenes/Facultad_de_Ciencias.png" alt="Logo Facultad de Ciencias UCO"/>
-::::::
+<div class="banner-portada">
+<img src="Imagenes/Logo_UCO.png" alt="Logo Universidad de Córdoba">
+<div class="banner-centro">
+<div class="banner-titulo">Genómica de la sensibilidad a los fármacos en el cáncer</div>
+<div class="banner-autores"><strong>Autores:</strong> Ángela Junco Díaz, Álvaro Molina Bravo y Mario Otero García<br><strong>Fecha:</strong> 26-11-2026</div>
+</div>
+<img src="Imagenes/Facultad_de_Ciencias.png" alt="Logo Facultad de Ciencias UCO">
+</div>
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.align = "center")
@@ -194,7 +221,7 @@ library(ggpubr)
 
 # Generación del archivo libraries.bib con todos los paquetes usados.
 knitr::write_bib(
-  c("base", "knitr", "readr", "readxl", "ggplot2", "dplyr", "rstatix", "purrr"),
+  c("base", "knitr", "readr", "readxl", "ggplot2", "dplyr", "rstatix", "purrr", "ggpubr"),
   file = "libraries.bib"
 )
 
@@ -263,6 +290,7 @@ Para ejecutar las distintas etapas de trabajo se han empleado los siguientes paq
 - **`dplyr`:** Utilizado para la limpieza, filtrado, transformación y resumen de los conjuntos de datos mediante funciones como `filter()`, `group_by()`, `summarise()`, `mutate()`, `select()`, `arrange()` y `pull()`.
 - **`rstatix`:** Empleado para la ejecución sistemática de contrastes estadísticos sobre los distintos grupos tumorales y farmacológicos, incluyendo la evaluación de normalidad mediante Shapiro-Wilk (`shapiro_test()`), los contrastes no paramétricos de Kruskal-Wallis (`kruskal_test()`), la corrección de $p$-valores por comparaciones múltiples mediante Benjamini-Hochberg (`adjust_pvalue()`) y las pruebas *post-hoc* de Dunn (`dunn_test()`).
 - **`ggplot2`:** Empleado para la representación gráfica de los resultados, incluyendo los diagramas de cajas panelados (*boxplots*) de eficacia farmacológica (`AUC`) y los gráficos de barras comparativos entre fármacos y rutas de señalización.
+- **`ggpubr`:** Utilizado mediante la función `ggarrange()` para combinar múltiples gráficos generados con `ggplot2` en una única figura compuesta con leyenda unificada (empleada en la representación de la representatividad del subconjunto tumoral).
 - **`knitr`:** Utilizado para gestionar las opciones de compilación de los bloques de código (`opts_chunk$set()`) y dar formato estructurado a las tablas del documento mediante la función `kable()`.
 - **`readr` y `readxl`:** Cargados en la etapa inicial para la importación de los ficheros originales en formato tabular (`.csv` y `.xlsx`, complementando a `read.csv()` de R base).
 - **`purrr`:** Cargado dentro del ecosistema *tidyverse* como soporte de programación funcional para la iteración y manipulación de estructuras de datos.
@@ -457,6 +485,8 @@ ggarrange(
   legend = "bottom"
 )
 ```
+
+<!-- Se ha usado inteligencia artificial para la generación de esta figura para comprender como unificar las dos gráficas, construir las opciones de formato y pulirla para que quede clara y la información se comprenda. -->
 
 A partir de este filtrado, el subconjunto (`gdsc_top10`) queda restringido a los siguientes diez tumores.
 
@@ -855,6 +885,8 @@ Al analizar el ranking de vías biológicas ([Tabla 4](#tabla4)), destacan como 
 El cruce directo con los diez fármacos más potentes del estudio ([Tabla 8](#tabla8) y [Figura 5](#figura5)) demuestra una elevada concordancia funcional: **7 de los 10 mejores compuestos** actúan precisamente sobre alguna de las diez rutas más eficaces. Destaca especialmente la ruta **PI3K/MTOR**, diana de tres de los fármacos seleccionados (*GNE-317*, *AZD8055* y *AZD2014*), así como **WNT signaling** (*WIKI4*, con una mediana de $-0.0419$) y la **estabilidad y degradación de proteínas** (*Tanespimycin*, $-0.0061$). Por el contrario, los tres compuestos restantes que no pertenecen a este Top 10 (*Dasatinib*, *Sepantronium bromide* y *Entospletinib*) corresponden a categorías de quinasas inespecíficas (`Other, kinases`, excluidas del ranking funcional) o a la regulación de la apoptosis, lo que indica que, si bien existen fármacos individuales muy potentes fuera de las rutas principales, las vías de señalización proliferativa y metabólica constituyen las dianas terapéuticas más consistentes frente a tumores refractarios.
 
 ---
+
+# **Discusión**
 
 # **Justifiación de uso de Inteligencia Artificial**
 
