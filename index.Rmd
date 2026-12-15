@@ -324,16 +324,20 @@ ranking_resistencia <- gdsc |>
   ) |>
   arrange(desc(Mediana_Z))
 
+
 # 2. Eliminar la categoría "OTHER" de ranking_resistencia
 ranking_resistencia <- ranking_resistencia |>
   filter(TCGA_DESC %in% setdiff(TCGA_DESC, "OTHER"))
 
+
 # 3. Guardar el vector con los 10 tumores más resistentes
 top10_tumores <- head(ranking_resistencia$TCGA_DESC, 10)
+
 
 # 4. Filtrar el dataset original con esos 10 tumores para los análisis posteriores
 gdsc_top10 <- gdsc |>
   filter(TCGA_DESC %in% top10_tumores)
+
 
 # 5 Añadir el nombre completo de cada tumor y mostrar la tabla definitiva en el informe HTML
 tabla_top10 <- head(ranking_resistencia, 10) |> 
@@ -348,10 +352,12 @@ tabla_top10 <- head(ranking_resistencia, 10) |>
       "Adenocarcinoma de próstata",
       "Glioblastoma multiforme (cerebro)",
       "Carcinoma escamoso de pulmón",
-      "Carcinoma de tiroides"
-    )
-  ) |>
+      "Carcinoma de tiroides")) |>
   select(TCGA_DESC, Nombre, Ensayos, Mediana_Z)
+
+```
+
+```{r, Tabla con los tumores más resistentes, echo = FALSE}
 
 knitr::kable(
   tabla_top10,
@@ -361,6 +367,7 @@ knitr::kable(
 )
 
 ```
+
 
 Para dimensionar el peso de este subconjunto dentro del cribado completo, la siguiente figura muestra la proporción de ensayos que abarcan los diez tipos tumorales seleccionados frente al resto del panel GDSC2.
 
@@ -503,10 +510,10 @@ Dado que las métricas de respuesta farmacológica (`Z_SCORE` y `AUC`) suelen pr
 - **Hipótesis nula (**$H_0$): Para cada uno de los diez fármacos más efectivos (`gdsc_10drugs`), la distribución (mediana) del área bajo la curva dosis-respuesta (`AUC`) es estadísticamente igual en los diez tipos tumorales refractarios (`TCGA_DESC`). Es decir, la potencia inhibitoria de estos compuestos es transversal y no depende del tejido de origen del tumor.
 - **Hipótesis alternativa (**$H_1$): Al menos uno de los tipos tumorales presenta una mediana de `AUC` significativamente distinta al resto frente a un mismo fármaco, lo que demuestra que incluso los compuestos más activos exhiben perfiles de [**sensibilidad**]{style="color:red;"} o [**resistencia**]{style="color:green;"} diferencial según el tipo de cáncer.
 
-**Hipótesis 2: Eficacia farmacológica global (`AUC`) según la vía de señalización diana (`PATHWAY_NAME`).**
+**Hipótesis 2: Eficacia farmacológica global (`Z_SCORE`) según la vía de señalización diana (`PATHWAY_NAME`).**
 
-- **Hipótesis nula (**$H_0$): La distribución (mediana) del área bajo la curva (`AUC`) no presenta diferencias estadísticamente significativas entre las distintas vías biológicas (`PATHWAY_NAME`) sobre las que actúan los fármacos evaluados. Es decir, la ruta molecular atacada no determina la eficacia global del tratamiento frente al conjunto de líneas tumorales.
-- **Hipótesis alternativa (**$H_1$): Al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `AUC` significativamente diferente al resto, lo que indica que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
+- **Hipótesis nula ($H_0$):** La distribución (mediana) del índice estandarizado de sensibilidad (`Z_SCORE`) no presenta diferencias estadísticamente significativas entre las distintas vías biológicas (`PATHWAY_NAME`) sobre las que actúan los fármacos evaluados. Es decir, la ruta molecular atacada no determina la eficacia normalizada del tratamiento frente al conjunto de líneas tumorales refractarias.
+- **Hipótesis alternativa ($H_1$):** Al menos una de las vías biológicas (`PATHWAY_NAME`) presenta una mediana de `Z_SCORE` significativamente diferente al resto, lo que indica que inhibir determinadas rutas de señalización celular resulta más eficaz de forma generalizada que atacar otras vías.
 
 ------------------------------------------------------------------------
 
@@ -519,7 +526,6 @@ Primero hicimos un filtrado de los datos de `gdsc_top10` en base a la mediana de
 ```{r top10-fármacos, echo=TRUE, message=FALSE, warning=FALSE}
 
 # Ordeno por Z_SCORE para seleccionar 10 con menor valor (más eficientes) y al menos 100 réplicas
-
 ranking_fármacos <- gdsc_top10 |>
   group_by(DRUG_NAME) |> 
   summarise(
@@ -534,14 +540,17 @@ top10_drugs <- tail(ranking_fármacos$DRUG_NAME, 10)
 # Selecciono el top 10 de drogas por Z_SCORE
 gdsc_10drugs <- gdsc_top10 |> filter(DRUG_NAME %in% top10_drugs)
 
-# Hago tabla para que se vean bien
-tabla_10drugs <- gdsc_10drugs |> 
-  group_by(DRUG_NAME) |> 
-  summarise(
-    Nº_ensayos = n(),
-    Mediana_Z_Score = median(Z_SCORE)
-  ) |> 
-  arrange(Mediana_Z_Score)
+# Agrupamos `gdsc_10drugs` por fármaco para calcular el número de ensayos y la mediana del `Z_SCORE`, ordenándolos de mayor a menor eficacia (menor mediana) para representarlos en la siguiente tabla
+tabla_10drugs <- gdsc_10drugs |>  
+group_by(DRUG_NAME) |>  
+summarise( 
+Nº_ensayos = n(), 
+ Mediana_Z_Score = median(Z_SCORE)) |>  
+arrange(Mediana_Z_Score) 
+  
+```
+
+```{r, Representación de fármacos según su eficacia, echo = FALSE}
 
 knitr::kable(
   tabla_10drugs,
@@ -552,7 +561,9 @@ knitr::kable(
 
 ```
 
+
 Posteriormente, para medir la eficacia independiente de dosis se usaron valores de área bajo la curva dosis-respuesta ajustada (`AUC`). La mediana de estos valores agrupada por el nombre del fármaco frente a cada tipo de tumor, nos permite comparar como de eficaces son frente a los distintos tumores y ver si hay diferencias en los tratamientos.
+
 
 <a id="tabla3"></a>
 ```{r tabla-normalidad, echo=FALSE}
@@ -571,7 +582,9 @@ resumen_normalidad <- test_normalidad %>%
     tumores_no_normales = sum(!es_normal),
     usar_parametrico = all(es_normal) # TRUE solo si los 10 tumores son normales
   )
+```
 
+```{r, echo = FALSE}
 
 knitr::kable(
   resumen_normalidad,
@@ -581,6 +594,8 @@ knitr::kable(
 )
 
 ```
+
+
 Aunque la mayoría de grupos de análisis muestran una distribución normal en sus datos, hay algunos que siguen una distribución no normal, y dado el volumen de datos, podemos aplicar un análisis estadístico no paramétrico al total del conjunto.
 
 <a id="figura3"></a>
@@ -618,6 +633,7 @@ ggplot(conteo_n, aes(x = DRUG_NAME, y = TCGA_DESC, fill = n)) +
   )
 
 ```
+
 Viendo la distribución de los tamaños muestrales [Figura 3](#figura3) comprobamos que todas las combinaciones de fármaco (`DRUG_NAME`) y tipo de tumor (`TCGA`) tienen al menos 3 réplicas, permitiendonos aplicar un análisis Kruskal-Wallis general. 
 
 ```{r Análisis-fármaco-tumores, echo=FALSE}
@@ -650,19 +666,17 @@ farmacos_sig <- resultados_kruskal |>
   filter(p.adj < 0.05) |> 
   pull(DRUG_NAME)
 
-
 # Fármacos significativos para tabla
 comparaciones_significativas <- resultados_kruskal %>%
   filter(p.adj < 0.05) |> 
   arrange(DRUG_NAME, p.adj) 
-
 
 ```
 
 
 
 <a id="figura4"></a>
-```{r Panelizado-fármacos, echo=FALSE,fig.height=8 ,fig.width=12, fig.cap="Figura 4. Distribución del área bajo la curva (AUC) de los 10 fármacos más activos frente a los 10 tipos tumorales más resistentes. La línea discontinua roja marca el umbral de eficacia alta (AUC = 0.7). SB se reifere a Sepantronium bromide"}
+```{r Panelizado-fármacos, echo=FALSE,fig.height=8 ,fig.width=12, fig.cap="Figura 4. Distribución del área bajo la curva (AUC) de los 10 fármacos más activos frente a los 10 tipos tumorales más resistentes. La línea discontinua roja marca el umbral de eficacia alta (AUC = 0.7). SB se refiere a Sepantronium bromide"}
 
 gdsc_10drugs_mod <- gdsc_10drugs |> 
      mutate(DRUG_NAME = ifelse(DRUG_NAME == "Sepantronium bromide", "SB", DRUG_NAME)) 
@@ -723,8 +737,7 @@ knitr::kable(
 tabla_auc <- gdsc_10drugs |>
   group_by(DRUG_NAME, TCGA_DESC) |> 
   summarise(
-    mediana_AUC = median(AUC)
-  )
+    mediana_AUC = median(AUC))
 
 tabla_auc <- tabla_auc |>
   mutate(efectivo = ifelse(mediana_AUC < 0.7, "EFECTIVO", "NO EFECTIVO")) |> 
@@ -746,27 +759,34 @@ Además, encontramos que solo 3 fármacos consiguen superar el umbral de eficaci
 
 ## Relación entre las rutas biológicas más eficaces y los fármacos más eficaces.
 
-En primer lugar, realizamos un filtrado sobre el subconjunto `gdsc_top10` seleccionando las variables de interés (`DRUG_NAME`, `PATHWAY_NAME`, `Z_SCORE` y `AUC`) y descartando tanto los registros con valores perdidos como aquellas categorías sin definición funcional específica (`Other`, `Other, kinases` y `Unclassified`). A partir de estos datos limpios, calculamos la mediana del `Z_SCORE` por ruta biológica para ordenarlas de mayor a menor eficacia relativa.
+En primer lugar, realizamos un filtrado sobre el subconjunto `gdsc_top10` seleccionando las variables de interés (`DRUG_NAME`, `PATHWAY_NAME` y `Z_SCORE`) y descartando tanto los registros con valores perdidos como aquellas categorías sin definición funcional específica (`Other`, `Other, kinases` y `Unclassified`). Dado que cada vía agrupa compuestos ensayados a distintos rangos de concentración, empleamos el `Z_SCORE` como métrica normalizada por fármaco para ordenar las rutas biológicas de mayor a menor eficacia relativa.
 
-<a id="tabla6"></a>
+
 ```{r filtrar_y_ranking_h3, echo=TRUE, message=FALSE, warning=FALSE}
 # Partimos de los datos filtrados seleccionando las variables de interés y eliminando valores nulos o rutas sin clasificar
 datos_h2 <- gdsc_top10 |> 
-  select(DRUG_NAME, PATHWAY_NAME, Z_SCORE, AUC) |> 
-  filter(!is.na(PATHWAY_NAME), !is.na(Z_SCORE), !is.na(AUC)) |>
+  select(DRUG_NAME, PATHWAY_NAME, Z_SCORE) |> 
+  filter(!is.na(PATHWAY_NAME), !is.na(Z_SCORE)) |>
   filter(!PATHWAY_NAME %in% c("Other", "Other, kinases", "Unclassified"))
 
-# Agrupamos por ruta y calculamos la mediana del Z-Score (menor valor = más eficacia)
+# Agrupamos por ruta y calculamos la mediana del Z-Score (menor valor = más eficacia) para luego su posterior representación según la mediana de Z-SCORE.
 resumen_h2 <- datos_h2 |>
   group_by(PATHWAY_NAME) |>
   summarise(
     Ensayos = n(),
-    Mediana_Z = round(median(Z_SCORE), 4)
-  ) |>
+    Mediana_Z = round(median(Z_SCORE), 4)) |>
   arrange(Mediana_Z)
+  
+```
+
+<a id="tabla6"></a>
+```{r, echo = FALSE}
 
 # Guardamos los nombres de las 10 rutas más eficaces para el cruce posterior
 top10_rutas <- head(resumen_h2$PATHWAY_NAME, 10)
+
+datos_h2_top10 <- datos_h2 |>
+  filter(PATHWAY_NAME %in% top10_rutas)
 
 # Tabla descriptiva con las 10 rutas más eficaces
 knitr::kable(
@@ -774,95 +794,154 @@ knitr::kable(
   col.names = c("Ruta biológica (PATHWAY_NAME)", "Nº de ensayos", "Mediana Z-Score"),
   caption = "Tabla 6. Top 10 rutas biológicas más eficaces según su mediana de Z-SCORE."
 )
+
 ```
 
-Tras ello, para evaluar la eficacia independiente de dosis entre estas diez rutas principales, empleamos los valores del área bajo la curva dosis-respuesta (`AUC`). Dado que las distribuciones farmacológicas no siguen una normalidad estricta, aplicamos el test no paramétrico de **Kruskal-Wallis** con el objetivo de comprobar si existen diferencias estadísticamente significativas en la respuesta citotóxica según la vía de señalización diana.
+
+Antes de seleccionar el contraste estadístico adecuado para comparar estas diez rutas principales, evaluamos si la distribución del `Z_SCORE` cumple el supuesto de normalidad en cada vía mediante el **test de Shapiro-Wilk** (aplicando una submuestra aleatoria de $n = 5000$ en `PI3K/MTOR signaling`, dado el límite máximo de observaciones admitido por la prueba).
 
 <a id="tabla7"></a>
+```{r normalidad_h2, echo=FALSE, message=FALSE, warning=FALSE}
+# Fijamos semilla para reproducibilidad en rutas con más de 5000 ensayos (PI3K/MTOR)
+set.seed(123)
+
+# Comprobamos la normalidad del Z_SCORE en cada una de las 10 rutas principales
+test_normalidad_h2 <- datos_h2_top10 |>
+  group_by(PATHWAY_NAME) |>
+  summarise(
+    Ensayos = n(),
+    W = round(shapiro.test(if (n() > 5000) sample(Z_SCORE, 5000) else Z_SCORE)$statistic, 4),
+    p_valor = format.pval(shapiro.test(if (n() > 5000) sample(Z_SCORE, 5000) else Z_SCORE)$p.value, digits = 3),
+    Es_normal = shapiro.test(if (n() > 5000) sample(Z_SCORE, 5000) else Z_SCORE)$p.value > 0.05)
+
+knitr::kable(
+  test_normalidad_h2,
+  col.names = c("Ruta biológica (PATHWAY_NAME)", "Nº de ensayos", "Estadístico W", "p-valor", "¿Normal (p > 0.05)?"),
+  caption = "Tabla 7. Contraste de normalidad de Shapiro-Wilk del Z-SCORE en las 10 rutas más eficaces."
+)
+```
+
+Como se observa en la [Tabla 7](#tabla7), en todas las vías biológicas se obtiene un $p\text{-valor} < 0.05$ (`Es_normal = FALSE`), por lo que **rechazamos la hipótesis de normalidad**. En consecuencia, descartamos el uso de pruebas paramétricas como el ANOVA y aplicamos el test no paramétrico de **Kruskal-Wallis** para comprobar si existen diferencias estadísticamente significativas en la mediana del `Z_SCORE` según la vía de señalización diana
+
 ```{r Test_Kruskal_Wallis, echo=TRUE, message=FALSE, warning=FALSE}
 
-# Filtramos el dataset para quedarnos únicamente con las 10 mejores rutas
-datos_h2_top10 <- datos_h2 |>
-  filter(PATHWAY_NAME %in% top10_rutas)
-
-# Aplicamos el test no paramétrico de Kruskal-Wallis sobre el AUC
-kw <- kruskal.test(AUC ~ PATHWAY_NAME, data = datos_h2_top10)
+# Aplicamos el test no paramétrico de Kruskal-Wallis sobre el AUC.
+kw <- kruskal.test(Z_SCORE ~ PATHWAY_NAME, data = datos_h2_top10)
 
 tabla_kw <- data.frame(
   Test = "Kruskal-Wallis",
   Estadistico = round(kw$statistic, 2),
-  p_valor = format.pval(kw$p.value, digits = 3)
-)
+  p_valor = format.pval(kw$p.value, digits = 3))
+
+```
+
+<a id="tabla8"></a>
+```{r, echo = FALSE}
 
 knitr::kable(
   tabla_kw, 
   row.names = FALSE, 
-  caption = "Tabla 7. Contraste de Kruskal-Wallis del AUC entre las 10 rutas más eficaces."
+  caption = "Tabla 8. Contraste de Kruskal-Wallis del Z-SCORE entre las 10 rutas más eficaces."
 )
 
 ```
 
-Al aplicar el test de Kruskal-Wallis se obtiene un valor estadístico $\chi^2$ de `r tabla_kw$Estadistico` con un p-valor de `r tabla_kw$p_valor` (muy inferior al nivel de significación $\alpha = 0.05$), por lo que rechazamos la hipótesis nula de igualdad entre grupos. Esto confirma que existen diferencias estadísticamente significativas en la eficacia (`AUC`) entre las diez rutas biológicas seleccionadas, demostrando que la vía diana condiciona la respuesta al tratamiento.
+
+Al aplicar el test de Kruskal-Wallis se obtiene un valor estadístico $\chi^2$ de `r tabla_kw$Estadistico` con un p-valor de `r tabla_kw$p_valor` (muy inferior al nivel de significación $\alpha = 0.05$), por lo que **rechazamos la hipótesis nula de igualdad entre grupos**. Esto confirma que existen diferencias estadísticamente significativas en la respuesta normalizada (`Z_SCORE`) entre las diez rutas biológicas seleccionadas, demostrando que la vía diana condiciona la eficacia del tratamiento.
+
+Para visualizar la dispersión y la mediana del `Z_SCORE` en cada una de estas diez vías, representamos su distribución ordenada de mayor a menor eficacia relativa, tomando como referencia el valor neutro de la distribución normalizada (`Z-Score = 0`).
+
+<a id="figura5"></a>
+```{r boxplot_rutas_zscore, echo=FALSE, message=FALSE, warning=FALSE, fig.cap="Figura 5. Distribución del Z-SCORE en las 10 rutas biológicas más eficaces, ordenadas según su mediana. La línea roja discontinua marca el valor de referencia neutro (Z-Score = 0)."}
+
+# Ordenamos las rutas de mayor a menor eficacia (menor mediana de Z-SCORE arriba)
+ggplot(datos_h2_top10, aes(x = reorder(PATHWAY_NAME, -Z_SCORE, FUN = median), y = Z_SCORE, fill = PATHWAY_NAME)) +
+# Diagrama de cajas con transparencia, puntos atípicos reducidos y sin leyenda redundante
+  geom_boxplot(alpha = 0.8, outlier.size = 0.8, show.legend = FALSE) +
+# Línea vertical discontinua en Z-Score = 0 para marcar el valor neutro global del panel
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red", linewidth = 0.7) +
+# Orientación horizontal para leer con claridad los nombres de las rutas
+  coord_flip() +
+# Paleta de colores perceptualmente uniforme (viridis/mako)
+  scale_fill_viridis_d(option = "mako", begin = 0.25, end = 0.85) +
+# Título principal y etiquetas de los ejes
+ labs(
+    title = "Distribución de Z-Score en las Top 10 rutas biológicas",
+    x = "Ruta biológica (PATHWAY_NAME)",
+    y = "Z-Score"
+  ) +
+  theme_bw()
+
+```
+
 
 Finalmente, cruzamos el ranking de las diez rutas más eficaces con los diez fármacos más efectivos obtenidos previamente (`gdsc_10drugs`). De este modo, verificamos de forma directa qué vía de señalización tiene asignada cada compuesto en el conjunto de datos y comprobamos si dicha diana coincide con el grupo de rutas de mayor eficacia global.
 
-<a id="tabla8"></a>
+
 ```{r RepresentaciónGráfica, echo=TRUE, message=FALSE, warning=FALSE}
 
-# Extraemos la ruta asignada a cada uno de los 10 fármacos más eficaces (gdsc_10drugs)
-# y comprobamos si pertenece a nuestra lista top10_rutas
+# Extraemos la ruta asignada a cada uno de los 10 fármacos más eficaces (gdsc_10drugs) y comprobamos si pertenece a nuestra lista top10_rutas. Para ello, lo representamos en una tabla.
 cruce_h2 <- gdsc_10drugs |>
   group_by(DRUG_NAME, PATHWAY_NAME) |>
   summarise(
     Mediana_Z_Farmaco = round(median(Z_SCORE), 4),
-    .groups = "drop"
-  ) |>
+    .groups = "drop") |>
   mutate(
-    En_Top10_Rutas = ifelse(PATHWAY_NAME %in% top10_rutas, "Sí", "No")
-  ) |>
+    En_Top10_Rutas = ifelse(PATHWAY_NAME %in% top10_rutas, "Sí", "No")) |>
   arrange(Mediana_Z_Farmaco)
 
+```
+
+<a id="tabla9"></a>
+```{r, echo = FALSE}
 # Tabla de comparación directa fármaco - ruta.
 knitr::kable(
   cruce_h2,
   col.names = c("Fármaco (gdsc_10drugs)", "Ruta asignada", "Mediana Z-Score", "¿Aparece en las 10 Rutas más Eficaces?"),
-  caption = "Tabla 8. Comprobación de coincidencia entre las rutas de los 10 mejores fármacos y las 10 rutas más eficaces."
-)
-
+  caption = "Tabla 9. Comprobación de coincidencia entre las rutas de los 10 mejores fármacos y las 10 rutas más eficaces.")
 ```
 
-<a id="figura5"></a>
-```{r grafico_h3, echo=FALSE, message=FALSE, warning=FALSE, fig.cap="Figura 5. Distribución de los 10 fármacos más eficaces según su mediana de Z-Score, indicando la ruta biológica asignada a cada compuesto y su pertenencia al Top 10 de rutas más eficaces (en azul)."}
+
+<a id="figura6"></a>
+```{r grafico_h3, echo=FALSE, message=FALSE, warning=FALSE, fig.cap="Figura 6. Distribución de los 10 fármacos más eficaces según su mediana de Z-Score, indicando la ruta biológica asignada a cada compuesto y su pertenencia al Top 10 de rutas más eficaces (en azul)."}
 
 ggplot(cruce_h2, aes(x = reorder(DRUG_NAME, Mediana_Z_Farmaco), y = Mediana_Z_Farmaco, fill = En_Top10_Rutas)) +
-  geom_col(alpha = 0.85) +
-  geom_text(
-    aes(
-      label = PATHWAY_NAME,
-      hjust = ifelse(Mediana_Z_Farmaco < 0, -0.05, -0.05),
-      y = ifelse(Mediana_Z_Farmaco < 0, 0, Mediana_Z_Farmaco)
-    ),
-    size = 3.2
-  ) +
-  scale_fill_manual(values = c("Sí" = "#2b5c8f", "No" = "grey65")) +
-  coord_flip() +
-  expand_limits(y = max(cruce_h2$Mediana_Z_Farmaco) * 1.85) +
-  labs(
-    title = "Top 10 Fármacos y coincidencia con las Top 10 Rutas",
-    x = "Fármaco",
-    y = "Mediana Z-Score",
-    fill = "¿Pertenece a las Top 10 rutas más eficaces?"
-  ) +
-  theme_bw() +
-  theme(legend.position = "bottom")
+# Gráfico de barras ordenadas por mediana de Z-Score y coloreadas según coincidencia con el Top 10 de rutas
+geom_col(alpha = 0.85) +
+# Etiquetas de texto con el nombre de la ruta biológica junto a cada barra
+geom_text(
+aes(
+label = PATHWAY_NAME,
+hjust = ifelse(Mediana_Z_Farmaco < 0, -0.05, -0.05),
+# Si la barra es negativa, situamos la etiqueta en el eje 0 para evitar solapamientos
+y = ifelse(Mediana_Z_Farmaco < 0, 0, Mediana_Z_Farmaco)
+),
+size = 3.2
+) +
+# Paleta manual: azul para fármacos pertenecientes al Top 10 de rutas y gris para el resto
+scale_fill_manual(values = c("Sí" = "#2b5c8f", "No" = "grey65")) +
+# Orientación horizontal para facilitar la lectura de los nombres de fármacos y rutas
+coord_flip() +
+# Ampliamos el margen derecho del eje para que las etiquetas de texto no queden cortadas
+expand_limits(y = max(cruce_h2$Mediana_Z_Farmaco) * 1.85) +
+# Títulos, etiquetas de ejes y leyenda
+labs(
+title = "Top 10 Fármacos y coincidencia con las Top 10 Rutas",
+x = "Fármaco",
+y = "Mediana Z-Score",
+fill = "¿Pertenece a las Top 10 rutas más eficaces?"
+) +
+# Estilo limpio en blanco y negro con la leyenda en la parte inferior
+theme_bw() +
+theme(legend.position = "bottom")
 
 ```
 
 ------------------------------------------------------------------------
 
-# **Conclusión**
+# **Conclusiones**
 
-## Hipótesis 1: Especificidad tisular de los fármacos más activos (`AUC` según `TCGA_DESC`).
+## Hipótesis 1: Especificidad tisular de los fármacos más activos (`AUC` según `TCGA_DESC`)
 
 Los resultados obtenidos **permiten rechazar parcialmente la hipótesis nula ($H_0$)** y confirmar que la especificidad tisular no es un comportamiento uniforme entre los fármacos más potentes, sino que depende del compuesto evaluado.
 
@@ -876,19 +955,23 @@ No obstante, al evaluar la relevancia terapéutica real mediante `AUC` ($\text{m
 
 En conjunto, estos hallazgos confirman que incluso dentro del grupo de fármacos con mejor perfil global (`Z_SCORE`), el tejido de origen condiciona la respuesta de determinados compuestos y que *Sepantronium bromide* (`SB`), seguido de *GNE-317* y *Daporinad*, constituye la alternativa terapéutica más prometedora frente a los cánceres intrínsecamente refractarios.
 
-## Hipótesis 2: Eficacia farmacológica global (`AUC`) según la vía de señalización diana (`PATHWAY_NAME`).
+## Hipótesis 2: Eficacia farmacológica global (`Z_SCORE`) según la vía de señalización diana (`PATHWAY_NAME`)
 
-Los resultados obtenidos **permiten rechazar la hipótesis nula ($H_0$)** y confirmar que la eficacia farmacológica frente a los tumores más resistentes está significativamente condicionada por la vía de señalización molecular sobre la que actúa el tratamiento ($\chi^2 = `r tabla_kw$Estadistico`$, $p < 2 \times 10^{-16}$).
+Tras comprobar la falta de normalidad de los datos mediante el test de Shapiro-Wilk ([Tabla 7](#tabla7)), los resultados obtenidos **permiten rechazar la hipótesis nula ($H_0$)** y confirmar que la eficacia farmacológica normalizada frente a los tumores más resistentes está significativamente condicionada por la vía de señalización molecular sobre la que actúa el tratamiento ($\chi^2 = `r tabla_kw$Estadistico`$, $p = `r tabla_kw$p_valor`$, [Tabla 8](#tabla8)).
 
-Al analizar el ranking de vías biológicas ([Tabla 4](#tabla4)), destacan como dianas globales más efectivas la señalización mediada por *WNT* ($\text{Mediana Z-Score} = `r round(resumen_h2$Mediana_Z[1], 2)`$), *ERK MAPK* (`r round(resumen_h2$Mediana_Z[2], 2)`), *IGF1R* (`r round(resumen_h2$Mediana_Z[3], 2)`), seguidas por la *estabilidad y degradación de proteínas* (`r round(resumen_h2$Mediana_Z[4], 2)`) y la señalización por *RTK* (`r round(resumen_h2$Mediana_Z[5], 2)`).
+Al analizar el ranking de vías biológicas ([Tabla 6](#tabla6)), destacan como dianas globales más efectivas la señalización mediada por **WNT** ($\text{Mediana Z-Score} = `r round(resumen_h2$Mediana_Z[1], 2)`$), **ERK MAPK** ($`r round(resumen_h2$Mediana_Z[2], 2)`$) e **IGF1R** ($`r round(resumen_h2$Mediana_Z[3], 2)`$), seguidas por la **estabilidad y degradación de proteínas** ($`r round(resumen_h2$Mediana_Z[4], 2)`$) y la señalización por **RTK** ($`r round(resumen_h2$Mediana_Z[5], 2)`$). Asimismo, la distribución del índice estandarizado de sensibilidad (`Z_SCORE`, [Figura 5](#figura5)) evidencia diferencias claras en la amplitud y simetría de la respuesta entre rutas, mostrando colas marcadas hacia valores negativos ($\text{Z-Score} < 0$) que reflejan la presencia de compuestos altamente potentes capaces de revertir la resistencia tumoral en vías como **RTK**, **PI3K/MTOR** o **ERK MAPK**.
 
-El cruce directo con los diez fármacos más potentes del estudio ([Tabla 8](#tabla8) y [Figura 5](#figura5)) demuestra una elevada concordancia funcional: **7 de los 10 mejores compuestos** actúan precisamente sobre alguna de las diez rutas más eficaces. Destaca especialmente la ruta **PI3K/MTOR**, diana de tres de los fármacos seleccionados (*GNE-317*, *AZD8055* y *AZD2014*), así como **WNT signaling** (*WIKI4*, con una mediana de $-0.0419$) y la **estabilidad y degradación de proteínas** (*Tanespimycin*, $-0.0061$). Por el contrario, los tres compuestos restantes que no pertenecen a este Top 10 (*Dasatinib*, *Sepantronium bromide* y *Entospletinib*) corresponden a categorías de quinasas inespecíficas (`Other, kinases`, excluidas del ranking funcional) o a la regulación de la apoptosis, lo que indica que, si bien existen fármacos individuales muy potentes fuera de las rutas principales, las vías de señalización proliferativa y metabólica constituyen las dianas terapéuticas más consistentes frente a tumores refractarios.
+Finalmente, el cruce directo con los diez fármacos más potentes del estudio ([Tabla 9](#tabla9) y [Figura 6](#figura6)) demuestra una elevada concordancia funcional: **7 de los 10 mejores compuestos** actúan precisamente sobre alguna de las diez rutas más eficaces. Destaca especialmente la vía **PI3K/MTOR**, diana de tres de los fármacos seleccionados (*GNE-317*, *AZD8055* y *AZD2014*), así como **WNT signaling** (*WIKI4*, con una mediana de $-0.0419$) y la **estabilidad y degradación de proteínas** (*Tanespimycin*, $-0.0061$). Por el contrario, los tres compuestos restantes (*Dasatinib*, *Sepantronium bromide* y *Entospletinib*) corresponden a categorías de quinasas inespecíficas (`Other, kinases`, excluidas del ranking funcional) o a la regulación de la apoptosis, lo que confirma que, si bien existen fármacos individuales muy potentes fuera de las rutas principales, las vías de señalización proliferativa y metabólica constituyen las dianas terapéuticas más consistentes frente a tumores refractarios.
+
+## Conclusión Final
+
+De forma integrada, los resultados obtenidos a lo largo de este trabajo demuestran que combinar métricas estandarizadas de sensibilidad (`Z_SCORE`) para el cribado global y el análisis de rutas biológicas, junto con el área bajo la curva (`AUC`) para evaluar el comportamiento tisular de compuestos individuales, permite identificar tanto fármacos de alta potencia como vulnerabilidades moleculares reproducibles en los tipos tumorales más refractarios del panel GDSC. Mientras que el análisis por tejido de origen evidencia que determinados compuestos —como *Sepantronium bromide*, *GNE-317* o *Daporinad*— mantienen una eficacia transversal o selectiva frente a tumores intrínsecamente resistentes, el estudio por vías de señalización confirma que dirigir el tratamiento hacia rutas clave de proliferación y supervivencia celular (como **PI3K/MTOR**, **WNT** o **ERK MAPK**) maximiza la probabilidad de respuesta terapéutica.
+
+Desde una perspectiva aplicada, esta metodología resulta directamente trasladable a fases tempranas del desarrollo preclínico y al reposicionamiento de fármacos (*drug repurposing*). Por un lado, permite priorizar candidatos terapéuticos con actividad demostrada en líneas tumorales refractarias antes de abordar ensayos *in vivo* más costosos; por otro, aporta un criterio racional para seleccionar combinaciones farmacológicas dirigidas simultáneamente a distintas vías críticas, sentando las bases para el diseño de estrategias de oncología de precisión adaptadas al perfil molecular y tisular de cada tumor.
 
 ---
 
-# **Discusión**
-
-# **Justifiación de uso de Inteligencia Artificial**
+# **Justificación de uso de Inteligencia Artificial**
 
 Durante la elaboración de este proyecto se ha utilizado Inteligencia Artificial generativa (modelos de lenguaje) exclusivamente como herramienta de apoyo técnico y editorial: concretamente, para la depuración de errores de sintaxis en R, el ajuste estético de gráficos (`ggplot2`), la configuración de estilos HTML/CSS y la revisión redaccional. Todo el diseño experimental, la selección de variables, la elección de los contrastes estadísticos no paramétricos y la interpretación biológica de los resultados han sido planteados, ejecutados y verificados íntegramente por los integrantes del grupo.
 
@@ -896,7 +979,7 @@ Durante la elaboración de este proyecto se ha utilizado Inteligencia Artificial
 
 # **Referencias bibliográficas e Información de la Sesión**
 
-Para el desarrollo computacional, estadístico y gráfico de este estudio se ha empleado el entorno **R** [@R-base] junto con los paquetes `knitr` [@R-knitr], `readr` [@R-readr], `readxl` [@R-readxl], `dplyr` [@R-dplyr], `purrr` [@R-purrr], `rstatix` [@R-rstatix] y `ggplot2` [@R-ggplot2].
+Para el desarrollo computacional, estadístico y gráfico de este estudio se ha empleado el entorno **R** [@R-base] junto con los paquetes `knitr` [@R-knitr], `readr` [@R-readr], `readxl` [@R-readxl], `dplyr` [@R-dplyr], `purrr` [@R-purrr], `rstatix` [@R-rstatix], `ggplot2` [@R-ggplot2] y `ggpubr`[@R-ggpubr].
 
 ::: {#refs}
 :::
@@ -904,3 +987,4 @@ Para el desarrollo computacional, estadístico y gráfico de este estudio se ha 
 ```{r session-info, echo=FALSE}
 sessionInfo()
 ```
+
