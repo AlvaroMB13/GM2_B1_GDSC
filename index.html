@@ -2042,6 +2042,12 @@ tabla_top10 &lt;- head(ranking_resistencia, 10) |&gt;
       &quot;Carcinoma escamoso de pulmón&quot;,
       &quot;Carcinoma de tiroides&quot;)) |&gt;
   select(TCGA_DESC, Nombre, Ensayos, Mediana_Z)</code></pre>
+<pre class="r"><code>knitr::kable(
+  tabla_top10,
+  digits = 3,
+  col.names = c(&quot;TCGA&quot;, &quot;Tipo de tumor&quot;, &quot;Nº de ensayos&quot;, &quot;Mediana Z-Score&quot;),
+  caption = &quot;Tabla 1. Top 10 tipos tumorales más resistentes según su mediana de Z_SCORE.&quot;
+)</code></pre>
 <table style="width:100%;">
 <caption>Tabla 1. Top 10 tipos tumorales más resistentes según su
 mediana de Z_SCORE.</caption>
@@ -2432,6 +2438,12 @@ resumen_normalidad &lt;- test_normalidad %&gt;%
     tumores_no_normales = sum(!es_normal),
     usar_parametrico = all(es_normal) # TRUE solo si los 10 tumores son normales
   )</code></pre>
+<pre class="r"><code>knitr::kable(
+  resumen_normalidad,
+  col.names = c(&quot;Fármaco&quot;, &quot;Tumor normal&quot;, &quot;Tumor no normal&quot;, &quot;Análisis paramétrico&quot;),
+  caption = &quot;Tabla 3. Resultados del test de normalidad de Shapiro-Wilk (AUC) por fármaco y tipo tumoral.&quot;, 
+  align = &quot;c&quot;
+)</code></pre>
 <table>
 <caption>Tabla 3. Resultados del test de normalidad de Shapiro-Wilk
 (AUC) por fármaco y tipo tumoral.</caption>
@@ -3148,6 +3160,11 @@ cruce_h2 &lt;- gdsc_10drugs |&gt;
     En_Top10_Rutas = ifelse(PATHWAY_NAME %in% top10_rutas, &quot;Sí&quot;, &quot;No&quot;)) |&gt;
   arrange(Mediana_Z_Farmaco)</code></pre>
 <p><a id="tabla9"></a></p>
+<pre class="r"><code># Tabla de comparación directa fármaco - ruta.
+knitr::kable(
+  cruce_h2,
+  col.names = c(&quot;Fármaco (gdsc_10drugs)&quot;, &quot;Ruta asignada&quot;, &quot;Mediana Z-Score&quot;, &quot;¿Aparece en las 10 Rutas más Eficaces?&quot;),
+  caption = &quot;Tabla 9. Comprobación de coincidencia entre las rutas de los 10 mejores fármacos y las 10 rutas más eficaces.&quot;)</code></pre>
 <table style="width:100%;">
 <caption>Tabla 9. Comprobación de coincidencia entre las rutas de los 10
 mejores fármacos y las 10 rutas más eficaces.</caption>

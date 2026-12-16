@@ -369,7 +369,7 @@ tabla_top10 <- head(ranking_resistencia, 10) |>
 
 ```
 
-```{r, Tabla con los tumores más resistentes, echo = FALSE}
+```{r, Tabla con los tumores más resistentes, echo = TRUE}
 
 knitr::kable(
   tabla_top10,
@@ -592,7 +592,7 @@ resumen_normalidad <- test_normalidad %>%
   )
 ```
 
-```{r, echo = FALSE}
+```{r, echo = TRUE}
 
 knitr::kable(
   resumen_normalidad,
@@ -901,7 +901,7 @@ cruce_h2 <- gdsc_10drugs |>
 ```
 
 <a id="tabla9"></a>
-```{r, echo = FALSE}
+```{r, echo = TRUE}
 # Tabla de comparación directa fármaco - ruta.
 knitr::kable(
   cruce_h2,
