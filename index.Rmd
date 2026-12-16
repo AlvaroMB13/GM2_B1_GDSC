@@ -1,13 +1,14 @@
 ---
 title: "Genómica de la sensibilidad a los fármacos en el cáncer"
 author: "Ángela Junco Díaz, Álvaro Molina Bravo y Mario Otero García"
-date: "2026-11-26"
+date: "2026-12-17"
 output: 
   html_document:
     toc: TRUE
     toc_float: TRUE
     number_sections: TRUE
     self_contained: TRUE
+    code_folding: hide
   github_document:
     toc: TRUE
     number_sections: TRUE
@@ -124,9 +125,22 @@ body.toc-oculto .toc-content {
   max-width: 100% !important;
 }
 
-/* Oculta el bloque de título por defecto de R Markdown */
-#header {
+/* Oculta solo el título, autores y fecha por defecto, manteniendo visible el botón global "Code" */
+#header h1.title,
+#header .subtitle,
+#header h4.author,
+#header h4.date {
   display: none;
+}
+
+#header {
+  margin-top: 14px;
+  margin-bottom: 5px;
+  min-height: 32px;
+}
+
+#header li {
+  text-align: left;
 }
 
 /* Banner superior con los dos logos y el bloque central */
@@ -263,9 +277,7 @@ En concreto, el conjunto de datos cuenta con **`r nrow(gdsc)` observaciones (ens
 
 - **Variable `AUC` (área bajo la curva dosis-respuesta):** La variable `AUC` (*Area Under the Curve*) cuantifica de forma continua, en un rango comprendido entre 0 y 1, la viabilidad celular integrada a lo largo de todo el intervalo de concentraciones ensayadas. Valores bajos de `AUC` reflejan una mayor eficacia farmacológica (mayor inhibición celular a dosis bajas).
 
-```{r esquema-auc, echo=FALSE, out.width="75%", fig.align="center", fig.cap="Figura 1. Representación esquemática de una curva dosis-respuesta y cálculo del Área Bajo la Curva (AUC) frente a la IC50."}
-knitr::include_graphics("Imagenes/AUC_Imagen.jpeg")
-```
+![Figura 1. Representación esquemática de una curva dosis-respuesta y cálculo del Área Bajo la Curva (AUC) frente a la IC50.](Imagenes/AUC_Imagen.jpeg){width=75%}
 
 ------------------------------------------------------------------------
 
@@ -372,11 +384,7 @@ knitr::kable(
 Para dimensionar el peso de este subconjunto dentro del cribado completo, la siguiente figura muestra la proporción de ensayos que abarcan los diez tipos tumorales seleccionados frente al resto del panel GDSC2.
 
 <a id="figura2"></a>
-```{r grafico-proporcion-dataset, echo=FALSE, message=FALSE, warning=FALSE, fig.height=4.5, fig.width=10, fig.cap="Figura 2. Proporción de ensayos incluidos en el subconjunto de los 10 tumores más resistentes (en color) respecto al total del dataset GDSC2 (en gris)."}
-library(dplyr)
-library(ggplot2)
-library(ggpubr)
-
+```{r grafico-proporcion-dataset, echo=TRUE, message=FALSE, warning=FALSE, fig.height=4.5, fig.width=10, fig.cap="Figura 2. Proporción de ensayos incluidos en el subconjunto de los 10 tumores más resistentes (en color) respecto al total del dataset GDSC2 (en gris)."}
 # Datos para la barra 1 en la que mostramos top10 frente al total
 datos_barra_total <- gdsc |>
   mutate(
@@ -550,7 +558,7 @@ arrange(Mediana_Z_Score)
   
 ```
 
-```{r, Representación de fármacos según su eficacia, echo = FALSE}
+```{r, Representación de fármacos según su eficacia, echo = TRUE}
 
 knitr::kable(
   tabla_10drugs,
@@ -566,7 +574,7 @@ Posteriormente, para medir la eficacia independiente de dosis se usaron valores 
 
 
 <a id="tabla3"></a>
-```{r tabla-normalidad, echo=FALSE}
+```{r tabla-normalidad, echo=TRUE}
 
 # Prueba de Shapiro-Wilk para cada grupo (10 fármacos x 10 tumores = 100 comprobaciones)
 test_normalidad <- gdsc_10drugs %>%
@@ -599,7 +607,7 @@ knitr::kable(
 Aunque la mayoría de grupos de análisis muestran una distribución normal en sus datos, hay algunos que siguen una distribución no normal, y dado el volumen de datos, podemos aplicar un análisis estadístico no paramétrico al total del conjunto.
 
 <a id="figura3"></a>
-```{r matriz-n, echo=FALSE, fig.cap="Figura 3. Distribución de tamaño muestral por combinación de fármaco-tipo tumoral."}
+```{r matriz-n, echo=TRUE, fig.cap="Figura 3. Distribución de tamaño muestral por combinación de fármaco-tipo tumoral."}
 
 # Creo objeto a representar y abrevio el nombre largo para que salga bien.
 conteo_n <- gdsc_10drugs |>
@@ -636,7 +644,7 @@ ggplot(conteo_n, aes(x = DRUG_NAME, y = TCGA_DESC, fill = n)) +
 
 Viendo la distribución de los tamaños muestrales [Figura 3](#figura3) comprobamos que todas las combinaciones de fármaco (`DRUG_NAME`) y tipo de tumor (`TCGA`) tienen al menos 3 réplicas, permitiendonos aplicar un análisis Kruskal-Wallis general. 
 
-```{r Análisis-fármaco-tumores, echo=FALSE}
+```{r Análisis-fármaco-tumores, echo=TRUE}
 
 # Prueba de Shapiro-Wilk para cada grupo (10 fármacos x 10 tumores = 100 comprobaciones)
 test_normalidad <- gdsc_10drugs |> 
@@ -676,7 +684,7 @@ comparaciones_significativas <- resultados_kruskal %>%
 
 
 <a id="figura4"></a>
-```{r Panelizado-fármacos, echo=FALSE,fig.height=8 ,fig.width=12, fig.cap="Figura 4. Distribución del área bajo la curva (AUC) de los 10 fármacos más activos frente a los 10 tipos tumorales más resistentes. La línea discontinua roja marca el umbral de eficacia alta (AUC = 0.7). SB se refiere a Sepantronium bromide"}
+```{r Panelizado-fármacos, echo=TRUE,fig.height=8 ,fig.width=12, fig.cap="Figura 4. Distribución del área bajo la curva (AUC) de los 10 fármacos más activos frente a los 10 tipos tumorales más resistentes. La línea discontinua roja marca el umbral de eficacia alta (AUC = 0.7). SB se refiere a Sepantronium bromide"}
 
 gdsc_10drugs_mod <- gdsc_10drugs |> 
      mutate(DRUG_NAME = ifelse(DRUG_NAME == "Sepantronium bromide", "SB", DRUG_NAME)) 
@@ -712,7 +720,7 @@ gdsc_10drugs_mod |>
 
 
 <a id="tabla4"></a>
-``` {r signif-modificada, echo=FALSE}
+``` {r signif-modificada, echo=TRUE}
 
 # Modificar datos de significancias para tabla
 comp_tbl <- resultados_kruskal |> 
@@ -732,7 +740,7 @@ knitr::kable(
 ```
 
 <a id="tabla5"></a>
-``` {r tabla-efectivos, echo=FALSE}
+``` {r tabla-efectivos, echo=TRUE}
 
 tabla_auc <- gdsc_10drugs |>
   group_by(DRUG_NAME, TCGA_DESC) |> 
@@ -780,7 +788,7 @@ resumen_h2 <- datos_h2 |>
 ```
 
 <a id="tabla6"></a>
-```{r, echo = FALSE}
+```{r, echo = TRUE}
 
 # Guardamos los nombres de las 10 rutas más eficaces para el cruce posterior
 top10_rutas <- head(resumen_h2$PATHWAY_NAME, 10)
@@ -801,7 +809,7 @@ knitr::kable(
 Antes de seleccionar el contraste estadístico adecuado para comparar estas diez rutas principales, evaluamos si la distribución del `Z_SCORE` cumple el supuesto de normalidad en cada vía mediante el **test de Shapiro-Wilk** (aplicando una submuestra aleatoria de $n = 5000$ en `PI3K/MTOR signaling`, dado el límite máximo de observaciones admitido por la prueba).
 
 <a id="tabla7"></a>
-```{r normalidad_h2, echo=FALSE, message=FALSE, warning=FALSE}
+```{r normalidad_h2, echo=TRUE, message=FALSE, warning=FALSE}
 # Fijamos semilla para reproducibilidad en rutas con más de 5000 ensayos (PI3K/MTOR)
 set.seed(123)
 
@@ -836,7 +844,7 @@ tabla_kw <- data.frame(
 ```
 
 <a id="tabla8"></a>
-```{r, echo = FALSE}
+```{r, echo = TRUE}
 
 knitr::kable(
   tabla_kw, 
@@ -852,7 +860,7 @@ Al aplicar el test de Kruskal-Wallis se obtiene un valor estadístico $\chi^2$ d
 Para visualizar la dispersión y la mediana del `Z_SCORE` en cada una de estas diez vías, representamos su distribución ordenada de mayor a menor eficacia relativa, tomando como referencia el valor neutro de la distribución normalizada (`Z-Score = 0`).
 
 <a id="figura5"></a>
-```{r boxplot_rutas_zscore, echo=FALSE, message=FALSE, warning=FALSE, fig.cap="Figura 5. Distribución del Z-SCORE en las 10 rutas biológicas más eficaces, ordenadas según su mediana. La línea roja discontinua marca el valor de referencia neutro (Z-Score = 0)."}
+```{r boxplot_rutas_zscore, echo=TRUE, message=FALSE, warning=FALSE, fig.cap="Figura 5. Distribución del Z-SCORE en las 10 rutas biológicas más eficaces, ordenadas según su mediana. La línea roja discontinua marca el valor de referencia neutro (Z-Score = 0)."}
 
 # Ordenamos las rutas de mayor a menor eficacia (menor mediana de Z-SCORE arriba)
 ggplot(datos_h2_top10, aes(x = reorder(PATHWAY_NAME, -Z_SCORE, FUN = median), y = Z_SCORE, fill = PATHWAY_NAME)) +
@@ -903,7 +911,7 @@ knitr::kable(
 
 
 <a id="figura6"></a>
-```{r grafico_h3, echo=FALSE, message=FALSE, warning=FALSE, fig.cap="Figura 6. Distribución de los 10 fármacos más eficaces según su mediana de Z-Score, indicando la ruta biológica asignada a cada compuesto y su pertenencia al Top 10 de rutas más eficaces (en azul)."}
+```{r grafico_h3, echo=TRUE, message=FALSE, warning=FALSE, fig.cap="Figura 6. Distribución de los 10 fármacos más eficaces según su mediana de Z-Score, indicando la ruta biológica asignada a cada compuesto y su pertenencia al Top 10 de rutas más eficaces (en azul)."}
 
 ggplot(cruce_h2, aes(x = reorder(DRUG_NAME, Mediana_Z_Farmaco), y = Mediana_Z_Farmaco, fill = En_Top10_Rutas)) +
 # Gráfico de barras ordenadas por mediana de Z-Score y coloreadas según coincidencia con el Top 10 de rutas
