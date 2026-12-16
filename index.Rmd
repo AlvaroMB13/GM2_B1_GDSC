@@ -646,20 +646,6 @@ Viendo la distribución de los tamaños muestrales [Figura 3](#figura3) comproba
 
 ```{r Análisis-fármaco-tumores, echo=TRUE}
 
-# Prueba de Shapiro-Wilk para cada grupo (10 fármacos x 10 tumores = 100 comprobaciones)
-test_normalidad <- gdsc_10drugs |> 
-  group_by(DRUG_NAME, TCGA_DESC) |> 
-  shapiro_test(AUC) |> 
-  mutate(es_normal = p > 0.05)
-
-# Resumen por fármaco: ¿Cuántos de los 10 tumores cumplen normalidad en cada fármaco?
-resumen_normalidad <- test_normalidad %>%
-  group_by(DRUG_NAME) %>%
-  summarise(
-    tumores_normales = sum(es_normal),
-    tumores_no_normales = sum(!es_normal),
-    usar_parametrico = all(es_normal))
-
 # Prueba de Kruskal-Wallis para cada fármaco (comparando los 10 tumores)
 resultados_kruskal <- gdsc_10drugs |> 
   group_by(DRUG_NAME) |> 
